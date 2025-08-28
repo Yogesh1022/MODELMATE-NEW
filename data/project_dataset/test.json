@@ -1,0 +1,24 @@
+{
+  "project_id": "lib-mgmt-001",
+  "title": "Library Management System",
+  "combined_prompt": "Library Management System with student login, fine tracking, librarian access, and catalog management",
+  "features": [
+    "student login",
+    "fine tracking",
+    "librarian access",
+    "catalog management"
+  ],
+  "diagrams": {
+    "class": "@startuml\nclass Student {\n  - id: int\n  - name: string\n  - login(): bool\n}\nclass Book {\n  - isbn: string\n  - title: string\n  - status: string\n}\nclass Librarian {\n  - id: int\n  - manageBooks(): void\n}\nStudent --> Book : borrows\nLibrarian --> Book : manages\n@enduml",
+    "sequence": "@startuml\nactor Student\nparticipant 'Login Page' as LP\nparticipant 'Server'\nStudent -> LP : enter credentials\nLP -> Server : authenticate()\nServer --> LP : success/failure\nLP --> Student : show dashboard\n@enduml",
+    "usecase": "@startuml\nactor Student\nactor Librarian\nrectangle LibrarySystem {\n  Student --> (Login)\n  Student --> (Search Book)\n  Student --> (Pay Fine)\n  Librarian --> (Add Book)\n  Librarian --> (Track Borrowing)\n}\n@enduml",
+    "er": "@startuml\nentity Student {\n  * student_id : int\n  --\n  name : string\n}\nentity Book {\n  * isbn : string\n  --\n  title : string\n  author : string\n}\nentity Borrow {\n  * borrow_id : int\n  --\n  student_id : int\n  isbn : string\n  borrow_date : date\n}\nStudent ||--o{ Borrow\nBook ||--o{ Borrow\n@enduml",
+    "flowchart": "@startuml\nstart\n:Login;\nif (Valid?) then (yes)\n  :Show Dashboard;\n  :Search or Borrow Book;\nelse (no)\n  :Show Error;\nendif\nstop\n@enduml"
+  },
+  "technologies": ["React", "FastAPI", "MongoDB", "Together.ai"],
+  "methodology": "Agile with Scrum sprints",
+  "objectives": ["User authentication", "Task CRUD", "AI suggestions"],
+  "timeline": "3 months",
+  "cost_estimate": 5000,
+  "timestamp": "2023-01-15T10:00:00Z"
+}
