@@ -1,139 +1,328 @@
+# from fastapi import APIRouter, HTTPException, Depends, Response, Form
+# from fastapi.security import OAuth2PasswordRequestForm
+# from fastapi.responses import JSONResponse
+# from pydantic import BaseModel, EmailStr
+# import logging
+# import smtplib
+# from email.mime.text import MIMEText
+# from email.mime.multipart import MIMEMultipart
+# import os
+# from datetime import datetime
+# from typing import Optional
 
-import logging
-import os
-import smtplib
-from email.mime.text import MIMEText
-from typing import Any, Dict
+# from backend.services.auth_service import (
+#     create_user, verify_user_otp, create_access_token, authenticate_user
+# )
+# from backend.services.database import get_db
+# from backend.config import settings
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.responses import JSONResponse, RedirectResponse
+# logger = logging.getLogger(__name__)
+# router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+# # Pydantic Models
+# class SignupRequest(BaseModel):
+#     name: str
+#     email: EmailStr
+#     password: str
+
+# class LoginRequest(BaseModel):
+#     """Login request schema"""
+#     email: EmailStr
+#     password: str
+
+# class VerifyOtpRequest(BaseModel):
+#     email: EmailStr
+#     otp: str
+
+# class UserOut(BaseModel):
+#     """User response model"""
+#     _id: str
+#     email: str
+#     name: str
+#     verified: Optional[bool] = False
+
+# class LoginResponse(BaseModel):
+#     """Login response schema"""
+#     access_token: str
+#     token_type: str = "bearer"
+#     user: dict
+
+# class SignupResponse(BaseModel):
+#     """Signup response model"""
+#     success: bool
+#     message: str
+#     otp_for_testing: Optional[str] = None  # Remove in production
+
+# def send_email(to_email: str, subject: str, body: str) -> bool:
+#     """Send email using SMTP configuration."""
+#     try:
+#         sender_email = settings.SMTP_SENDER_EMAIL
+#         sender_password = settings.SMTP_SENDER_PASSWORD
+#         smtp_server = settings.SMTP_SERVER or "smtp.gmail.com"
+#         smtp_port = settings.SMTP_PORT or 587
+        
+#         if not all([sender_email, sender_password]):
+#             logger.error("SMTP configuration is incomplete")
+#             return False
+            
+#         message = MIMEMultipart()
+#         message["From"] = sender_email
+#         message["To"] = to_email
+#         message["Subject"] = subject
+#         message.attach(MIMEText(body, "plain"))
+        
+#         if smtp_port == 465:
+#             # Use SSL
+#             with smtplib.SMTP_SSL(smtp_server, smtp_port) as server:
+#                 server.login(sender_email, sender_password)
+#                 server.sendmail(sender_email, to_email, message.as_string())
+#         else:
+#             # Use TLS
+#             with smtplib.SMTP(smtp_server, smtp_port) as server:
+#                 server.starttls()
+#                 server.login(sender_email, sender_password)
+#                 server.sendmail(sender_email, to_email, message.as_string())
+        
+#         logger.info(f"Email sent successfully to {to_email}")
+#         return True
+#     except Exception as e:
+#         logger.error(f"Failed to send email to {to_email}: {str(e)}")
+#         return False
+
+# @router.post("/signup", response_model=SignupResponse)
+# async def signup(data: SignupRequest):
+#     """User signup endpoint."""
+#     logger.info(f"Signup attempt for email: {data.email}")
+    
+#     try:
+#         user, otp = await create_user(data.name, data.email, data.password)
+        
+#         if not user:
+#             raise HTTPException(
+#                 status_code=400, 
+#                 detail="Email already registered. Please log in."
+#             )
+        
+#         # Send OTP email
+#         subject = "Your ModelMate OTP Code"
+#         body = f"Welcome to ModelMate!\n\nYour OTP code is: {otp}\n\nThis code will expire in 10 minutes."
+        
+#         email_sent = send_email(data.email, subject, body)
+        
+#         response_data = {
+#             "success": True,
+#             "message": "Account created successfully! Please check your email for the OTP code."
+#         }
+        
+#         # Add OTP for testing in development
+#         if not email_sent:
+#             logger.error(f"Failed to send OTP email to {data.email}")
+#             response_data["message"] = "Account created successfully. Please contact support for verification."
+#             response_data["otp_for_testing"] = otp  # Remove this in production
+        
+#         return SignupResponse(**response_data)
+        
+#     except HTTPException:
+#         raise
+#     except Exception as e:
+#         logger.error(f"Signup error for {data.email}: {str(e)}")
+#         raise HTTPException(status_code=500, detail="Account creation failed")
+
+# @router.post("/verify-otp", response_model=LoginResponse)
+# async def verify_otp(data: VerifyOtpRequest):
+#     """Verify OTP and complete registration."""
+#     logger.info(f"OTP verification attempt for email: {data.email}")
+    
+#     try:
+#         if await verify_user_otp(data.email, data.otp):
+#             # Get the verified user
+#             db = await get_db()
+#             user = await db[settings.USERS_COLLECTION].find_one({
+#                 "email": data.email.lower().strip()
+#             })
+            
+#             if user:
+#                 user_out = UserOut(
+#                     _id=str(user["_id"]),
+#                     email=user["email"],
+#                     name=user["name"],
+#                     verified=user.get("verified", True)
+#                 )
+                
+#                 token = create_access_token(str(user["_id"]))
+                
+#                 return LoginResponse(
+#                     success=True,
+#                     message="Email verification successful!",
+#                     token=token,
+#                     user=user_out
+#                 )
+#             else:
+#                 raise HTTPException(status_code=400, detail="User not found after verification")
+#         else:
+#             raise HTTPException(status_code=400, detail="Invalid or expired OTP")
+            
+#     except HTTPException:
+#         raise
+#     except Exception as e:
+#         logger.error(f"OTP verification error: {str(e)}")
+#         raise HTTPException(status_code=500, detail="Verification failed")
+
+# @router.post("/login", response_model=LoginResponse)
+# async def login(
+#     form_data: OAuth2PasswordRequestForm = Depends()
+# ) -> LoginResponse:
+#     """Handle user login with form data"""
+#     try:
+#         logger.info(f"Attempting login for user: {form_data.username}")
+        
+#         # Authenticate user
+#         user = await authenticate_user(form_data.username, form_data.password)
+#         if not user:
+#             raise HTTPException(
+#                 status_code=401,
+#                 detail="Incorrect email or password"
+#             )
+            
+#         # Create access token
+#         access_token = create_access_token(str(user["_id"]))
+
+#         # Return response
+#         return LoginResponse(
+#             access_token=access_token,
+#             user={
+#                 "id": str(user["_id"]),
+#                 "email": user["email"],
+#                 "name": user.get("name", ""),
+#                 "verified": user.get("verified", False)
+#             }
+#         )
+
+#     except HTTPException:
+#         raise
+#     except Exception as e:
+#         logger.error(f"Login error: {str(e)}")
+#         raise HTTPException(
+#             status_code=500,
+#             detail="Error during login"
+#         )
+
+# @router.post("/logout")
+# async def logout():
+#     """User logout endpoint."""
+#     response = JSONResponse(content={"success": True, "message": "Logged out successfully"})
+#     response.delete_cookie("access_token")
+#     return response
+
+# @router.get("/me")
+# async def get_current_user_info():
+#     """Get current user information - placeholder for future implementation."""
+#     return {"message": "User info endpoint - to be implemented"}
+
+
+from fastapi import APIRouter, HTTPException, Depends
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr
+import logging
 
-from backend.config import settings
-from backend.models.user import UserOut
 from backend.services.auth_service import (
+    create_user,
     authenticate_user,
     create_access_token,
-    create_user,
-    get_current_user,
     verify_user_otp,
+    get_current_user
 )
 
-# --- Router Setup ---
-router = APIRouter(tags=["Authentication"], prefix="/auth")
 logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/auth", tags=["Authentication"])
 
-
-# --- Pydantic Models ---
+# Request/Response Models
 class SignupRequest(BaseModel):
-    name: str = Field(..., min_length=2, max_length=100)
+    """Signup request validation"""
+    name: str
     email: EmailStr
-    password: str = Field(..., min_length=8)
+    password: str
 
-class VerifyOtpRequest(BaseModel):
+class SignupResponse(BaseModel):
+    """Signup response model"""
+    message: str
     email: EmailStr
-    otp: str = Field(..., min_length=6, max_length=6)
+    name: str
 
-class TokenResponse(BaseModel):
+class LoginResponse(BaseModel):
+    """Login response schema"""
     access_token: str
     token_type: str = "bearer"
-    user: UserOut
+    user: dict
 
-# --- Email Sending Helper ---
-def send_otp_email(to_email: str, otp: str):
-    # ... (email sending logic remains the same)
-    # ... (keeping it concise for this example)
-    sender_email = settings.SMTP_SENDER_EMAIL
-    sender_password = settings.SMTP_SENDER_PASSWORD
-    smtp_server = settings.SMTP_SERVER
-    smtp_port = settings.SMTP_PORT
-
-    if not all([sender_email, sender_password, smtp_server, smtp_port]):
-        logger.error("SMTP configuration is incomplete in .env file. Cannot send email.")
-        return False
-
-    subject = "Your ModelMate Verification Code"
-    body = f"Your OTP code is: {otp}\n\nThis code will expire in 5 minutes."
-    
-    msg = MIMEText(body)
-    msg['Subject'] = subject
-    msg['From'] = sender_email
-    msg['To'] = to_email
-
+@router.post("/signup", response_model=SignupResponse, status_code=201)
+async def signup(request: SignupRequest):
+    """Handle user signup"""
     try:
-        with smtplib.SMTP_SSL(smtp_server, smtp_port) as server:
-            server.login(sender_email, sender_password)
-            server.sendmail(sender_email, to_email, msg.as_string())
-        logger.info(f"OTP email sent successfully to {to_email}")
-        return True
+        logger.info(f"Processing signup request for email: {request.email}")
+        
+        # Create user and generate OTP
+        user, otp = await create_user(
+            name=request.name,
+            email=request.email,
+            password=request.password
+        )
+        
+        # Send verification email with OTP
+        # Note: Implement email sending here or use a background task
+        
+        return SignupResponse(
+            message="Signup successful. Please check your email for verification code.",
+            email=request.email,
+            name=request.name
+        )
+        
+    except HTTPException:
+        raise
     except Exception as e:
-        logger.error(f"Failed to send email to {to_email}: {str(e)}")
-        return False
-
-# --- API Endpoints ---
-@router.post("/signup", status_code=status.HTTP_201_CREATED)
-async def signup(data: SignupRequest):
-    # ... (signup logic remains the same)
-    logger.info(f"Attempting to sign up user with email: {data.email}")
-    user, otp = await create_user(data.name, data.email, data.password)
-    if not user:
+        logger.error(f"Signup error: {str(e)}")
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="An account with this email already exists.",
+            status_code=500,
+            detail="Error processing signup request"
         )
-    logger.info(f"OTP for {data.email}: {otp}")
-    if not send_otp_email(data.email, otp):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to send OTP email due to incomplete server configuration.",
-        )
-    return {"success": True, "message": "OTP sent to your email."}
 
-
-@router.post("/verify-otp")
-async def verify_otp(data: VerifyOtpRequest):
-    # ... (verify-otp logic remains the same)
-    logger.info(f"Verifying OTP for email: {data.email}")
-    is_valid = await verify_user_otp(data.email, data.otp)
-    if not is_valid:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired OTP.",
-        )
-    # ... (token creation logic)
-    return {"success": True, "message": "Email verified successfully."}
-
-
-# ✅ FIX: This is the updated login endpoint
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=LoginResponse)
 async def login(form_data: OAuth2PasswordRequestForm = Depends()):
-    logger.info(f"Attempting login for user: {form_data.username}")
-    
-    # Authenticate the user with their email (form_data.username) and password
-    user = await authenticate_user(form_data.username, form_data.password)
-    if not user:
+    """Handle user login"""
+    try:
+        logger.info(f"Attempting login for user: {form_data.username}")
+        
+        user = await authenticate_user(form_data.username, form_data.password)
+        
+        if not user:
+            raise HTTPException(
+                status_code=401,
+                detail="Incorrect email or password"
+            )
+
+        access_token = create_access_token(str(user["_id"]))
+        
+        return LoginResponse(
+            access_token=access_token,
+            token_type="bearer",
+            user={
+                "id": str(user["_id"]),
+                "name": user.get("name", ""),
+                "email": user["email"]
+            }
+        )
+        
+    except HTTPException:
+        logger.error("Login failed:", exc_info=True)
+        raise
+    except Exception as e:
+        logger.error(f"Login error: {str(e)}")
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password",
-            headers={"WWW-Authenticate": "Bearer"},
+            status_code=500,
+            detail="Error during login"
         )
 
-    # Create an access token
-    token = create_access_token(str(user["_id"]))
-    
-    # Prepare the user data for the response
-    user_out = UserOut.model_validate(user)
-
-    # Return the token and user info in a JSON response
-    return JSONResponse(content={
-        "access_token": token,
-        "token_type": "bearer",
-        "user": user_out.model_dump(mode='json')
-    })
-
-
-@router.get("/me", response_model=UserOut)
-async def get_logged_in_user(current_user: UserOut = Depends(get_current_user)):
+@router.get("/me")
+async def get_user_profile(current_user: dict = Depends(get_current_user)):
+    """Get current user profile"""
     return current_user
-

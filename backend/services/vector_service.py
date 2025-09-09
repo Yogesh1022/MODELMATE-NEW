@@ -23,8 +23,8 @@ except Exception as e:
     model = None
 
 # --- MongoDB Setup ---
-client = AsyncIOMotorClient(settings.MONGO_URI)
-db = client[settings.MONGO_DB_NAME]
+client = AsyncIOMotorClient(settings.MONGODB_URL)
+db = client[settings.DB_NAME]
 embedding_collection = db['embeddings']  # Fallback to default collection name 'embeddings'
 
 async def get_embedding(text: str) -> Optional[np.ndarray]:

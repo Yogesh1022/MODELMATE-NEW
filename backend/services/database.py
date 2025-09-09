@@ -1,315 +1,200 @@
-# # backend/services/database.py
-# from motor.motor_asyncio import AsyncIOMotorClient
-# from backend.config import settings
-
-
-# # ✅ Async MongoDB client using Motor with settings
-# client = AsyncIOMotorClient(settings.MONGO_URI)
-# db = client[settings.MONGO_DB_NAME]
-
-# # Optional debug print
-# print(f"✅ Connected to MongoDB: {db.name}")
-
-# async def get_db():
-#     """Yield the database instance for dependency injection."""
-#     yield db
-
-# async def get_collection(collection_name: str):
-#     """Get a specific collection from the database."""
-#     return db[collection_name]
-
-# from motor.motor_asyncio import AsyncIOMotorClient
-# from backend.config import settings
-# import logging
-
-# logger = logging.getLogger(__name__)
-
-# # Async MongoDB client using Motor with settings
-# client = AsyncIOMotorClient(settings.MONGO_URI)
-# db = client[settings.MONGO_DB_NAME]
-
-# # Optional debug print
-# print(f"✅ Connected to MongoDB: {db.name}")
-
-# async def get_db():
-#     """Yield the database instance for dependency injection."""
-#     return db
-
-# async def get_collection(collection_name: str):
-#     """Get a specific collection from the database."""
-#     return db[collection_name]
-
-# # NEW: Helper for prompt results collection
-# async def get_prompt_results_collection():
-#     """Get the prompt results collection."""
-#     return db[settings.PROMPT_RESULTS_COLLECTION]
-
-# # NEW: Helper for OTP collection
-# async def get_otp_collection():
-#     """Get the OTP collection."""
-#     return db[settings.OTP_COLLECTION]
-
-# # NEW: Initialize database indexes
-# async def initialize_database():
-#     """Initialize database collections and indexes."""
-#     try:
-#         # Create index for prompt results (user_id + prompt_hash)
-#         prompt_collection = await get_prompt_results_collection()
-#         await prompt_collection.create_index([("user_id", 1), ("prompt_hash", 1)], unique=True)
-        
-#         # Create index for OTP collection (email + expiry)
-#         otp_collection = await get_otp_collection()
-#         await otp_collection.create_index([("email", 1)], unique=False)
-#         await otp_collection.create_index([("created_at", 1)], expireAfterSeconds=settings.OTP_TTL)
-        
-#         logger.info("Database indexes created successfully")
-#     except Exception as e:
-#         logger.error(f"Error creating database indexes: {str(e)}")
-
-
-# from motor.motor_asyncio import AsyncIOMotorClient
-# from backend.config import settings
-# import logging
-
-# logger = logging.getLogger(__name__)
-
-# # Async MongoDB client using Motor with settings
-# client = AsyncIOMotorClient(settings.MONGO_URI)
-# db = client[settings.MONGO_DB_NAME]
-
-# # Optional debug print
-# print(f"✅ Connected to MongoDB: {db.name}")
-
-# async def get_db():
-#     """Yield the database instance for dependency injection."""
-#     return db
-
-# async def get_collection(collection_name: str):
-#     """Get a specific collection from the database."""
-#     return db[collection_name]
-
-# # Helper for prompt results collection
-# async def get_prompt_results_collection():
-#     """Get the prompt results collection."""
-#     return db[settings.PROMPT_RESULTS_COLLECTION]
-
-# # Helper for OTP collection
-# async def get_otp_collection():
-#     """Get the OTP collection."""
-#     return db[settings.OTP_COLLECTION]
-
-# # Initialize database indexes on application startup
-# async def initialize_database():
-#     """Initialize database collections and indexes."""
-#     try:
-#         # --- Prompt Results Collection ---
-#         prompt_collection = await get_prompt_results_collection()
-        
-#         # ✅ NEW: Create a text index for flexible searching on title and prompt fields.
-#         # This is essential for the new prompt_service logic to perform text searches.
-#         await prompt_collection.create_index(
-#             [("title", "text"), ("combined_prompt", "text")],
-#             name="project_text_index"
-#         )
-#         logger.info("Text index on prompt_results collection created/verified.")
-
-#         # --- OTP Collection ---
-#         otp_collection = await get_otp_collection()
-#         await otp_collection.create_index([("email", 1)], unique=False)
-#         await otp_collection.create_index([("created_at", 1)], expireAfterSeconds=settings.OTP_TTL)
-#         logger.info("Indexes on otp_records collection created/verified.")
-        
-#     except Exception as e:
-#         logger.error(f"Error creating database indexes: {str(e)}")
 # import logging
 # from motor.motor_asyncio import AsyncIOMotorClient
+# from pymongo.errors import DuplicateKeyError, OperationFailure
+
 # from backend.config import settings
 
 # logger = logging.getLogger(__name__)
 
-# # --- Database Connection ---
-# client = AsyncIOMotorClient(settings.MONGO_URI)
-# db = client[settings.MONGO_DB_NAME]
-# print(f"✅ Connected to MongoDB: {db.name}")
+# # Global database client
+# _client = None
+# _db = None
 
-# # --- Collection Helpers ---
+# async def get_client():
+#     """Get MongoDB client singleton."""
+#     global _client
+#     if _client is None:
+#         _client = AsyncIOMotorClient(settings.MONGODB_URL)
+#     return _client
 
-# # ✅ FIX: Added the missing get_db function back.
 # async def get_db():
-#     """Yield the database instance for dependency injection."""
-#     return db
+#     """Get MongoDB database connection"""
+#     try:
+#         client = AsyncIOMotorClient(settings.MONGODB_URL)
+#         db = client[settings.DB_NAME]
+#         logger.info("MongoDB connection successful")
+#         return db
+#     except Exception as e:
+#         logger.error(f"MongoDB connection error: {str(e)}")
+#         raise
 
-# # ✅ FIX: Added the missing get_collection function back.
 # async def get_collection(collection_name: str):
-#     """Get a specific collection from the database."""
+#     """Get collection from database."""
+#     db = await get_db()
 #     return db[collection_name]
 
-# async def get_prompt_results_collection():
-#     """Gets the prompt_results collection."""
-#     return db[settings.PROMPT_RESULTS_COLLECTION]
-
-# async def get_otp_collection():
-#     """Gets the OTP collection."""
-#     return db[settings.OTP_COLLECTION]
-
-# # --- Database Initialization ---
 # async def initialize_database():
-#     """
-#     Initializes database collections and creates necessary indexes.
-#     This function runs once when the application starts.
-#     """
+#     """Initialize database indexes and collections."""
 #     try:
-#         # --- Prompt Results Collection ---
-#         prompt_collection = await get_prompt_results_collection()
-        
-#         # Create a text index on 'title' and 'combined_prompt'.
-#         # This allows for efficient keyword-based searching.
-#         # Drop existing conflicting index if it exists
-#         existing_indexes = await prompt_collection.index_information()
-#         if "project_text_index" in existing_indexes:
-#             await prompt_collection.drop_index("project_text_index")
-#             logger.info("Dropped existing index 'project_text_index' to avoid conflict.")
+#         db = await get_db()
 
-#         await prompt_collection.create_index(
-#             [("title", "text"), ("combined_prompt", "text")],
-#             name="text_search_index"
-#         )
-#         logger.info("Text index on prompt_results collection created/verified.")
+#         # Test connection
+#         await db.command("ping")
+#         logger.info("MongoDB connection successful")
 
-#         # --- OTP Collection ---
-#         otp_collection = await get_otp_collection()
-#         # Create an index to automatically delete OTP records after they expire.
-#         await otp_collection.create_index(
-#             [("created_at", 1)],
-#             expireAfterSeconds=settings.OTP_TTL
-#         )
-#         logger.info("Indexes on otp_records collection created/verified.")
+#         # User collection indexes
+#         try:
+#             await db.users.create_index("email", unique=True)
+#             logger.info("User email index created/verified")
+#         except OperationFailure as e:
+#             if "already exists" not in str(e):
+#                 logger.warning(f"User index creation failed: {str(e)}")
+
+#         # OTP records indexes
+#         try:
+#             await db.otp_records.create_index([
+#                 ("email", 1),
+#                 ("expires_at", 1)
+#             ])
+#             # Auto-delete expired OTP records
+#             await db.otp_records.create_index(
+#                 "expires_at",
+#                 expireAfterSeconds=600  # 10 minutes
+#             )
+#             logger.info("OTP records indexes created/verified")
+#         except OperationFailure as e:
+#             if "already exists" not in str(e):
+#                 logger.warning(f"OTP index creation failed: {str(e)}")
+
+#         # Prompt results indexes
+#         try:
+#             await db.prompt_results.create_index([
+#                 ("user_id", 1),
+#                 ("prompt_hash", 1)
+#             ], unique=True, name="user_prompt_hash_unique")
+#             logger.info("Prompt results indexes created/verified")
+#         except OperationFailure as e:
+#             if "already exists" not in str(e):
+#                 logger.warning(f"Prompt results index creation failed: {str(e)}")
+
+#         logger.info("Database initialization completed successfully")
 
 #     except Exception as e:
-#         logger.error(f"Error creating database indexes: {str(e)}")
+#         logger.error(f"Database initialization failed: {str(e)}")
+#         # Don't raise the error, let the app start but log the issue
+#         pass
 
-
-
-# import logging
-# from motor.motor_asyncio import AsyncIOMotorClient
-# from backend.config import settings
-
-# logger = logging.getLogger(__name__)
-
-# # --- Database Connection ---
-# client = AsyncIOMotorClient(settings.MONGO_URI)
-# db = client[settings.MONGO_DB_NAME]
-# print(f"✅ Connected to MongoDB: {db.name}")
-
-# # --- Collection Helpers ---
-
-# # ✅ FIX: Added the missing get_db function back.
-# async def get_db():
-#     """Yield the database instance for dependency injection."""
-#     return db
-
-# # ✅ FIX: Added the missing get_collection function back.
-# async def get_collection(collection_name: str):
-#     """Get a specific collection from the database."""
-#     return db[collection_name]
-
-# async def get_prompt_results_collection():
-#     """Gets the prompt_results collection."""
-#     return db[settings.PROMPT_RESULTS_COLLECTION]
-
-# async def get_otp_collection():
-#     """Gets the OTP collection."""
-#     return db[settings.OTP_COLLECTION]
-
-# # --- Database Initialization ---
-# async def initialize_database():
-#     """
-#     Initializes database collections and creates necessary indexes.
-#     This function runs once when the application starts.
-#     """
-#     try:
-#         # --- Prompt Results Collection ---
-#         prompt_collection = await get_prompt_results_collection()
-        
-#         # Create a text index on 'title' and 'combined_prompt'.
-#         # This allows for efficient keyword-based searching.
-#         await prompt_collection.create_index(
-#             [("title", "text"), ("combined_prompt", "text")],
-#             name="text_search_index"
-#         )
-#         logger.info("Text index on prompt_results collection created/verified.")
-
-#         # --- OTP Collection ---
-#         otp_collection = await get_otp_collection()
-#         # Create an index to automatically delete OTP records after they expire.
-#         await otp_collection.create_index(
-#             [("created_at", 1)],
-#             expireAfterSeconds=settings.OTP_TTL
-#         )
-#         logger.info("Indexes on otp_records collection created/verified.")
-
-#     except Exception as e:
-#         logger.error(f"Error creating database indexes: {str(e)}")
-
+# async def close_db_connection():
+#     """Close database connection."""
+#     global _client, _db
+#     if _client:
+#         _client.close()
+#         _client = None
+#         _db = None
+#         logger.info("Database connection closed")
 import logging
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import DuplicateKeyError, OperationFailure
 from backend.config import settings
 
 logger = logging.getLogger(__name__)
 
-# --- Database Connection ---
-client = AsyncIOMotorClient(settings.MONGO_URI)
-db = client[settings.MONGO_DB_NAME]
-print(f"✅ Connected to MongoDB: {db.name}")
+# Global database client
+_client = None
+_db = None
 
-# --- Collection Helpers ---
+async def get_client():
+    """Get MongoDB client singleton."""
+    global _client
+    if _client is None:
+        # Use MONGO_URI as primary, MONGODB_URL as fallback
+        mongo_url = getattr(settings, 'MONGO_URI', None) or getattr(settings, 'MONGODB_URL', None)
+        if not mongo_url:
+            raise ValueError("No MongoDB URL configured")
+        _client = AsyncIOMotorClient(mongo_url)
+    return _client
 
 async def get_db():
-    """Yield the database instance for dependency injection."""
-    return db
+    """Get MongoDB database connection"""
+    try:
+        global _db
+        if _db is None:
+            client = await get_client()
+            # Use MONGO_DB_NAME as primary, DB_NAME as fallback
+            db_name = getattr(settings, 'MONGO_DB_NAME', None) or getattr(settings, 'DB_NAME', None)
+            if not db_name:
+                raise ValueError("No database name configured")
+            _db = client[db_name]
+        
+        # Test connection
+        await _db.command("ping")
+        logger.info("MongoDB connection successful")
+        return _db
+    except Exception as e:
+        logger.error(f"MongoDB connection error: {str(e)}")
+        raise
 
 async def get_collection(collection_name: str):
-    """Get a specific collection from the database."""
+    """Get collection from database."""
+    db = await get_db()
     return db[collection_name]
 
-async def get_prompt_results_collection():
-    """Gets the prompt_results collection."""
-    return db[settings.PROMPT_RESULTS_COLLECTION]
-
-async def get_otp_collection():
-    """Gets the OTP collection."""
-    return db[settings.OTP_COLLECTION]
-
-# --- Database Initialization ---
 async def initialize_database():
-    """
-    Initializes database collections and creates necessary indexes.
-    This function runs once when the application starts.
-    """
+    """Initialize database indexes and collections."""
     try:
-        # --- Prompt Results Collection ---
-        prompt_collection = await get_prompt_results_collection()
-        
-        # ✅ FIX: The old unique index on (user_id, prompt_hash) has been removed
-        # as it is no longer needed by the vector search system.
-        
-        # Create a new text index on 'title' and 'combined_prompt'.
-        # This allows for efficient keyword-based searching.
-        await prompt_collection.create_index(
-            [("title", "text"), ("combined_prompt", "text")],
-            name="text_search_index"
-        )
-        logger.info("Text index on prompt_results collection created/verified.")
+        db = await get_db()
 
-        # --- OTP Collection ---
-        otp_collection = await get_otp_collection()
-        # Create an index to automatically delete OTP records after they expire.
-        await otp_collection.create_index(
-            [("created_at", 1)],
-            expireAfterSeconds=settings.OTP_TTL
-        )
-        logger.info("Indexes on otp_records collection created/verified.")
+        # Test connection
+        await db.command("ping")
+        logger.info("MongoDB connection successful")
+
+        # User collection indexes
+        try:
+            await db.users.create_index("email", unique=True)
+            logger.info("User email index created/verified")
+        except OperationFailure as e:
+            if "already exists" not in str(e):
+                logger.warning(f"User index creation failed: {str(e)}")
+
+        # OTP records indexes
+        try:
+            await db.otp_records.create_index([
+                ("email", 1),
+                ("expires_at", 1)
+            ])
+            # Auto-delete expired OTP records
+            await db.otp_records.create_index(
+                "expires_at",
+                expireAfterSeconds=600  # 10 minutes
+            )
+            logger.info("OTP records indexes created/verified")
+        except OperationFailure as e:
+            if "already exists" not in str(e):
+                logger.warning(f"OTP index creation failed: {str(e)}")
+
+        # Prompt results indexes
+        try:
+            await db.prompt_results.create_index([
+                ("user_id", 1),
+                ("prompt_hash", 1)
+            ], unique=True, name="user_prompt_hash_unique")
+            logger.info("Prompt results indexes created/verified")
+        except OperationFailure as e:
+            if "already exists" not in str(e):
+                logger.warning(f"Prompt results index creation failed: {str(e)}")
+
+        logger.info("Database initialization completed successfully")
 
     except Exception as e:
-        logger.error(f"Error creating database indexes: {str(e)}")
+        logger.error(f"Database initialization failed: {str(e)}")
+        # Don't raise the error, let the app start but log the issue
+        pass
 
+async def close_db_connection():
+    """Close database connection."""
+    global _client, _db
+    if _client:
+        _client.close()
+        _client = None
+        _db = None
+        logger.info("Database connection closed")
