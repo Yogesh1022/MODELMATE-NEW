@@ -1,0 +1,306 @@
+# SDLC Dashboard - Complete Full-Stack Application
+
+A comprehensive Software Development Lifecycle (SDLC) dashboard with AI-powered project generation, diagram visualization, and research paper integration.
+
+## 🚀 Features
+
+- **AI-Powered Project Generation**: Generate detailed software projects using Ollama LLM
+- **Multiple Diagram Types**: Class, Sequence, Use Case, Flowchart, and ERD diagrams
+- **Research Paper Integration**: RAG-based research paper summarization
+- **Multi-Domain Support**: AI, ML, Cybersecurity, Web, Mobile, Software Engineering, Blockchain, IoT, Data Science
+- **User Authentication**: Secure JWT-based authentication
+- **Modern UI**: React-based frontend with Tailwind CSS and shadcn/ui components
+- **Real-time Help Bot**: AI-powered assistance for SDLC questions
+- **OpenAPI Documentation**: Interactive API documentation with Swagger UI
+
+## 🏗️ Architecture
+
+### Backend (Python/FastAPI)
+- **Framework**: FastAPI with async/await support
+- **API Documentation**: Swagger UI (/docs) and ReDoc (/redoc)
+- **Database**: MongoDB with PyMongo
+- **AI Integration**: Ollama for LLM and embeddings
+- **Diagram Generation**: PlantUML-based generators
+- **Authentication**: JWT tokens with Python-JOSE and bcrypt
+- **Type Safety**: Pydantic models for request/response validation
+- **CORS Middleware**: Cross-Origin Resource Sharing support
+- **Dependency Injection**: FastAPI's built-in DI system
+
+### Frontend (React)
+- **Framework**: React 18 with Vite
+- **Styling**: Tailwind CSS with shadcn/ui components
+- **State Management**: React hooks and context
+- **Routing**: React Router
+- **HTTP Client**: Axios for API communication
+
+## 📋 Prerequisites
+
+Before running the application, ensure you have the following installed:
+
+1. **Python 3.8+**
+2. **Node.js 16+**
+3. **MongoDB** (local or cloud instance)
+4. **Ollama** with required models
+
+### Ollama Setup
+
+1. Install Ollama from [https://ollama.ai](https://ollama.ai)
+2. Pull required models:
+   ```bash
+   ollama pull gemma2:2b
+   ollama pull bge-m3
+   ```
+3. Verify Ollama is running:
+   ```bash
+   curl http://localhost:11434/api/tags
+   ```
+
+## 🛠️ Installation & Setup
+
+### 1. Clone and Setup Backend
+
+```bash
+# Navigate to backend directory
+cd python-backend
+
+# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+# On Windows:
+venv\Scripts\activate
+# On macOS/Linux:
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Create environment file
+cp .env.example .env
+
+# Edit .env file with your configurations
+nano .env
+```
+
+### 2. Configure Environment Variables
+
+Edit the `.env` file in the `python-backend` directory:
+
+```env
+MONGO_URI=mongodb://localhost:27017/sdlc_dashboard
+JWT_SECRET_KEY=your_very_long_and_secure_secret_key_here
+OLLAMA_URL=http://localhost:11434
+FLASK_ENV=development
+FLASK_APP=app.py
+PORT=5000
+```
+
+### 3. Setup Frontend
+
+```bash
+# Navigate to frontend directory
+cd ../frontend
+
+# Install dependencies
+npm install
+
+# Create environment file (if needed)
+echo "VITE_API_URL=http://localhost:5000" > .env.local
+```
+
+### 4. Database Setup
+
+1. **Start MongoDB**:
+   ```bash
+   # If using local MongoDB
+   mongod
+   
+   # Or if using MongoDB service
+   sudo systemctl start mongod
+   ```
+
+2. **Create Database**: The application will automatically create the database and collections on first run.
+
+## 🚀 Running the Application
+
+### Start Backend Server
+
+```bash
+cd python-backend
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+python app.py
+```
+
+The backend will run on `http://localhost:5000`
+
+### Start Frontend Development Server
+
+```bash
+cd frontend
+npm run dev
+```
+
+The frontend will run on `http://localhost:5173`
+
+## 📊 API Endpoints
+
+### Authentication
+- `POST /api/auth/register` - Register new user
+- `POST /api/auth/login` - User login
+- `POST /api/auth/logout` - User logout
+- `GET /api/auth/me` - Get current user info
+
+### Projects
+- `GET /api/projects/categories` - Get all project categories
+- `GET /api/projects` - Get projects (with optional category filter)
+- `GET /api/projects/<id>` - Get specific project
+- `POST /api/projects/search` - Search or generate projects
+- `POST /api/projects` - Create new project
+- `PUT /api/projects/<id>` - Update project
+- `DELETE /api/projects/<id>` - Delete project
+
+### Diagrams
+- `GET /api/diagrams/projects/<id>/diagrams` - Get all project diagrams
+- `GET /api/diagrams/projects/<id>/diagrams/<type>` - Get specific diagram
+- `POST /api/diagrams/projects/<id>/diagrams/<type>/regenerate` - Regenerate diagram
+
+### Research Papers (RAG)
+- `GET /api/rag/research?topic=<topic>` - Get research papers with AI insights
+- `POST /api/rag/search` - Search research papers
+- `GET /api/rag/topics` - Get available research topics
+
+### Help Bot
+- `POST /api/help/chat` - Chat with help bot
+- `GET /api/help/topics` - Get help topics
+- `GET /api/help/faq` - Get frequently asked questions
+
+## 🔧 Configuration
+
+### Backend Configuration
+
+The backend can be configured through environment variables:
+
+- `MONGO_URI`: MongoDB connection string
+- `JWT_SECRET_KEY`: Secret key for JWT tokens (make it long and secure)
+- `OLLAMA_URL`: Ollama server URL (default: http://localhost:11434)
+- `FLASK_ENV`: Environment (development/production)
+- `PORT`: Server port (default: 5000)
+
+### Frontend Configuration
+
+The frontend can be configured through environment variables in `.env.local`:
+
+- `VITE_API_URL`: Backend API URL (default: http://localhost:5000)
+
+## 🧪 Testing
+
+### Backend Testing
+
+```bash
+cd python-backend
+python -m pytest tests/
+```
+
+### Frontend Testing
+
+```bash
+cd frontend
+npm run test
+```
+
+## 📦 Production Deployment
+
+### Backend Deployment
+
+1. **Using Gunicorn**:
+   ```bash
+   pip install gunicorn
+   gunicorn -w 4 -b 0.0.0.0:5000 app:app
+   ```
+
+2. **Using Docker**:
+   ```dockerfile
+   FROM python:3.9-slim
+   WORKDIR /app
+   COPY requirements.txt .
+   RUN pip install -r requirements.txt
+   COPY . .
+   EXPOSE 5000
+   CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
+   ```
+
+### Frontend Deployment
+
+1. **Build for production**:
+   ```bash
+   cd frontend
+   npm run build
+   ```
+
+2. **Serve static files** using nginx, Apache, or any static file server.
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+1. **Ollama Connection Error**:
+   - Ensure Ollama is running: `ollama serve`
+   - Check if models are installed: `ollama list`
+   - Verify URL in environment variables
+
+2. **MongoDB Connection Error**:
+   - Ensure MongoDB is running
+   - Check connection string in `.env`
+   - Verify database permissions
+
+3. **Frontend API Connection Error**:
+   - Check if backend is running on correct port
+   - Verify CORS settings in backend
+   - Check API URL in frontend environment
+
+4. **JWT Token Issues**:
+   - Ensure JWT_SECRET_KEY is set and consistent
+   - Check token expiration settings
+   - Verify token storage in frontend
+
+### Logging
+
+The application includes comprehensive logging:
+
+- Backend logs are written to console and files
+- Check `error.log` and `combined.log` in backend directory
+- Frontend errors are logged to browser console
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature-name`
+3. Commit changes: `git commit -am 'Add feature'`
+4. Push to branch: `git push origin feature-name`
+5. Submit a pull request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## 🙏 Acknowledgments
+
+- Ollama for local LLM capabilities
+- PlantUML for diagram generation
+- shadcn/ui for beautiful React components
+- MongoDB for flexible document storage
+- Flask ecosystem for robust backend development
+
+## 📞 Support
+
+For support and questions:
+
+1. Check the FAQ in the help section
+2. Review the troubleshooting guide above
+3. Create an issue on GitHub
+4. Contact the development team
+
+---
+
+**Happy Coding! 🚀**
+

@@ -1,0 +1,282 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  User, 
+  LogOut, 
+  Sparkles,
+  Globe,
+  Smartphone,
+  Shield,
+  BarChart3,
+  Blocks,
+  Code,
+  Cpu,
+  FolderOpen,
+  Clock,
+  Users,
+  Database,
+  Zap,
+  Settings,
+  Search,
+  Filter
+} from 'lucide-react';
+import LoadingSpinner from '../LoadingSpinner';
+import HelpBot from '../HelpBot';
+import ProjectSelector from './ProjectSelector';
+import ProjectDetails from './ProjectDetails';
+import SDLCTimeline from './SDLCTimeline';
+import DiagramViewer from './DiagramViewer';
+import { fetchProjectByTitle, fetchAllProjects } from '../../lib/projectApi';
+
+const DebugDashboard = () => {
+  const { user: authUser, isAuthenticated, isLoading: authLoading, logout } = useAuth();
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [aiProjectData, setAiProjectData] = useState(null);
+  const [allProjectsData, setAllProjectsData] = useState([]);
+  const [dataLoading, setDataLoading] = useState(false);
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [activeTab, setActiveTab] = useState('overview');
+  
+  const navigate = useNavigate();
+
+  // Project categories with icons and descriptions
+  const projectCategories = useMemo(() => {
+    // Map database domain names to frontend IDs and styles
+    const categoryMap = {
+      'Artificial Intelligence': { id: 'ai', icon: Sparkles, color: 'bg-purple-500' },
+      'Web Development': { id: 'web_development', icon: Globe, color: 'bg-blue-500' },
+      'App Development': { id: 'mobile', icon: Smartphone, color: 'bg-green-500' },
+      'Cyber Security': { id: 'security', icon: Shield, color: 'bg-red-500' },
+      'Data Science': { id: 'data_science', icon: BarChart3, color: 'bg-orange-500' },
+      'Blockchain': { id: 'blockchain', icon: Blocks, color: 'bg-yellow-500' },
+      'Internet of Things': { id: 'iot', icon: Cpu, color: 'bg-indigo-500' },
+      'Software Engineering': { id: 'software_engineering', icon: Code, color: 'bg-teal-500' }
+    };
+
+    // Return default categories if no data is available
+    if (!allProjectsData?.length) {
+      return Object.entries(categoryMap).map(([name, config]) => ({
+        id: config.id,
+        name,
+        icon: config.icon,
+        color: config.color,
+        description: getDefaultDescription(name),
+        count: 0,
+        key: `default_${config.id}`
+      }));
+    }
+
+    // Map domain data to categories
+    return allProjectsData.map((domain, index) => {
+      const domainName = domain.metadata?.domain || 'Unknown Domain';
+      const config = categoryMap[domainName] || { 
+        id: `unknown_${index}`, 
+        icon: Code, 
+        color: 'bg-gray-500' 
+      };
+
+      return {
+        id: config.id,
+        name: domainName,
+        icon: config.icon,
+        color: config.color,
+        description: domain.metadata?.description || getDefaultDescription(domainName),
+        count: domain.projects?.length || 0,
+        key: `${config.id}_${index}`,
+        realData: domain
+      };
+    });
+  }, [allProjectsData]);
+
+  // Helper function for default category descriptions
+  const getDefaultDescription = (category) => {
+    const descriptions = {
+      'Artificial Intelligence': 'Machine learning, neural networks, and AI applications',
+      'Web Development': 'Frontend, backend, and full-stack web applications',
+      'App Development': 'iOS, Android, and cross-platform mobile apps',
+      'Cyber Security': 'Security tools, penetration testing, and protection systems',
+      'Data Science': 'Data analysis, visualization, and business intelligence',
+      'Blockchain': 'Cryptocurrency, smart contracts, and DeFi applications',
+      'Internet of Things': 'Connected devices, sensors, and IoT ecosystems',
+      'Software Engineering': 'System design, architecture, and enterprise software'
+    };
+    return descriptions[category] || `${category} projects and applications`;
+  };
+
+  // Load user data on component mount
+  useEffect(() => {
+    if (!authLoading) {
+      if (isAuthenticated && authUser) {
+        setUser(authUser);
+        setIsLoading(false);
+      } else {
+        navigate('/login');
+      }
+    }
+  }, [authUser, isAuthenticated, authLoading, navigate]);
+
+  // Load project data when component mounts
+  useEffect(() => {
+    let isMounted = true;
+    
+    const loadDashboardData = async () => {
+      try {
+        if (!isMounted) return;
+        setDataLoading(true);
+        
+        const response = await fetch('http://localhost:8000/api/projects/all_domains');
+        if (!response.ok) {
+          throw new Error('Failed to fetch all domain data.');
+        }
+        const data = await response.json();
+
+        if (isMounted) {
+          const allDomains = data.domains;
+          setAllProjectsData(allDomains);
+          
+          const aiDomain = allDomains.find(d => d.metadata.domain === 'Artificial Intelligence');
+          setAiProjectData(aiDomain || null);
+        }
+      } catch (error) {
+        if (isMounted) {
+          console.error('Error loading dashboard data:', error);
+          setAiProjectData(null);
+          setAllProjectsData([]);
+        }
+      } finally {
+        if (isMounted) {
+          setDataLoading(false);
+        }
+      }
+    };
+    
+    // Load data immediately when component mounts
+    loadDashboardData();
+    
+    return () => {
+      isMounted = false;
+    };
+  }, []); // No dependencies as this should only run once on mount
+
+  // Event handlers
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  const handleProjectSelect = (project) => {
+    setSelectedProject(project);
+    setActiveTab('project-details');
+  };
+
+  const handleCategorySelect = (categoryId) => {
+    setSelectedCategory(categoryId);
+    setActiveTab('projects');
+  };
+
+  const handleViewSDLC = () => {
+    setActiveTab('sdlc');
+  };
+
+  // Loading states
+  if (authLoading || isLoading) {
+    return <LoadingSpinner message="Loading dashboard..." />;
+  }
+
+  if (!authLoading && !isAuthenticated) {
+    navigate('/login');
+    return null;
+  }
+
+  if (!user) {
+    return <LoadingSpinner message="Loading user data..." />;
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-14 items-center">
+          <div className="mr-4 flex">
+            <a className="mr-6 flex items-center space-x-2" href="/">
+              <span className="font-bold">ModelMate</span>
+            </a>
+          </div>
+          <div className="flex flex-1 items-center space-x-2">
+            {/* Add any header content */}
+          </div>
+          <div className="flex items-center space-x-2">
+            {/* User menu */}
+            {user && (
+              <Button variant="ghost" onClick={logout}>
+                <LogOut className="h-4 w-4 mr-2" />
+                Logout
+              </Button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main content */}
+      <main className="container py-6">
+        <div className="flex flex-col space-y-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">Project Dashboard</h1>
+              <p className="text-muted-foreground">
+                Browse and generate software development projects
+              </p>
+            </div>
+          </div>
+
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+            <TabsList>
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="details" disabled={!selectedProject}>
+                Project Details
+              </TabsTrigger>
+              <TabsTrigger value="diagrams" disabled={!selectedProject}>
+                Diagrams
+              </TabsTrigger>
+              <TabsTrigger value="help">
+                Help
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="overview" className="space-y-4">
+              <ProjectSelector
+                selectedCategory={selectedCategory}
+                onCategoryChange={handleCategorySelect}
+                onProjectSelect={handleProjectSelect}
+                aiProjectData={aiProjectData}
+                allProjectsData={projectCategories}
+                dataLoading={dataLoading}
+              />
+            </TabsContent>
+
+            <TabsContent value="details" className="space-y-4">
+              {selectedProject && <ProjectDetails project={selectedProject} />}
+            </TabsContent>
+
+            <TabsContent value="diagrams" className="space-y-4">
+              {selectedProject && <DiagramViewer project={selectedProject} />}
+            </TabsContent>
+
+            <TabsContent value="help" className="space-y-4">
+              <HelpBot />
+            </TabsContent>
+          </Tabs>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default DebugDashboard;

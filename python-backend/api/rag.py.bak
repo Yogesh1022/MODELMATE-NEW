@@ -1,0 +1,407 @@
+from fastapi import APIRouter, HTTPException, Depends, status
+from pydantic import BaseModel
+from typing import List, Optional
+from datetime import datetime
+from modules.services.ollama_client import ollama_client
+from config.database import get_db
+from utils.auth import get_current_user
+import logging
+
+logger = logging.getLogger(__name__)
+
+# Pydantic models
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+class ChatHistory(BaseModel):
+    messages: List[ChatMessage]
+    context: Optional[str] = None
+    model: Optional[str] = None
+
+class ChatResponse(BaseModel):
+    response: str
+    context: Optional[str] = None
+
+rag_router = APIRouter()
+
+# Mock research papers data for seeding
+MOCK_RESEARCH_PAPERS = [
+    {
+        'title': 'Advances in Large Language Models for Code Generation',
+        'abstract': 'This paper explores recent developments in large language models specifically designed for automated code generation, focusing on transformer architectures and their applications in software development.',
+        'authors': ['Dr. Sarah Chen', 'Prof. Michael Rodriguez'],
+        'publishedDate': datetime(2025, 1, 15),
+        'topic': 'AI',
+        'journal': 'Journal of Artificial Intelligence Research',
+        'keywords': ['LLM', 'code generation', 'transformers', 'software development']
+    },
+    {
+        'title': 'Quantum Machine Learning: Bridging Classical and Quantum Computing',
+        'abstract': 'An comprehensive review of quantum machine learning algorithms and their potential advantages over classical approaches, with practical implementations on current quantum hardware.',
+        'authors': ['Dr. Emily Watson', 'Dr. James Liu'],
+        'publishedDate': datetime(2025, 2, 3),
+        'topic': 'ML',
+        'journal': 'Nature Quantum Information',
+        'keywords': ['quantum computing', 'machine learning', 'quantum algorithms']
+    },
+    {
+        'title': 'Zero-Trust Architecture in Modern Cybersecurity Frameworks',
+        'abstract': 'This study presents a comprehensive analysis of zero-trust security models and their implementation in enterprise environments, addressing current challenges and future directions.',
+        'authors': ['Dr. Robert Kim', 'Prof. Lisa Anderson'],
+        'publishedDate': datetime(2025, 1, 28),
+        'topic': 'Cyber',
+        'journal': 'IEEE Security & Privacy',
+        'keywords': ['zero-trust', 'cybersecurity', 'enterprise security']
+    },
+    {
+        'title': 'Progressive Web Applications: Performance and User Experience',
+        'abstract': 'A detailed examination of Progressive Web Application technologies, their impact on user experience, and performance optimization techniques for modern web development.',
+        'authors': ['Dr. Anna Martinez', 'Dr. David Thompson'],
+        'publishedDate': datetime(2025, 2, 10),
+        'topic': 'Web',
+        'journal': 'ACM Transactions on the Web',
+        'keywords': ['PWA', 'web development', 'performance', 'user experience']
+    },
+    {
+        'title': 'Cross-Platform Mobile Development: React Native vs Flutter',
+        'abstract': 'A comparative study of React Native and Flutter frameworks for cross-platform mobile development, analyzing performance, developer experience, and market adoption.',
+        'authors': ['Dr. Kevin Park', 'Prof. Maria Gonzalez'],
+        'publishedDate': datetime(2025, 1, 20),
+        'topic': 'App',
+        'journal': 'Mobile Computing and Communications Review',
+        'keywords': ['mobile development', 'React Native', 'Flutter', 'cross-platform']
+    },
+    {
+        'title': 'Microservices Architecture Patterns and Best Practices',
+        'abstract': 'This paper presents proven patterns and practices for designing and implementing microservices architectures, including service decomposition strategies and communication patterns.',
+        'authors': ['Dr. Thomas Wilson', 'Dr. Jennifer Lee'],
+        'publishedDate': datetime(2025, 2, 5),
+        'topic': 'Software Engineering',
+        'journal': 'IEEE Software',
+        'keywords': ['microservices', 'software architecture', 'distributed systems']
+    },
+    {
+        'title': 'Decentralized Finance (DeFi) Security: Challenges and Solutions',
+        'abstract': 'An analysis of security vulnerabilities in decentralized finance protocols and proposed solutions for building more secure DeFi applications on blockchain platforms.',
+        'authors': ['Dr. Alex Chen', 'Prof. Rachel Brown'],
+        'publishedDate': datetime(2025, 1, 25),
+        'topic': 'Blockchain',
+        'journal': 'Blockchain: Research and Applications',
+        'keywords': ['DeFi', 'blockchain security', 'smart contracts']
+    },
+    {
+        'title': 'Edge Computing for IoT: Latency Optimization Strategies',
+        'abstract': 'This research investigates edge computing architectures for IoT applications, focusing on latency reduction techniques and resource optimization in distributed edge environments.',
+        'authors': ['Dr. Mark Johnson', 'Dr. Sophie Davis'],
+        'publishedDate': datetime(2025, 2, 8),
+        'topic': 'IoT',
+        'journal': 'IEEE Internet of Things Journal',
+        'keywords': ['edge computing', 'IoT', 'latency optimization']
+    },
+    {
+        'title': 'Federated Learning for Privacy-Preserving Data Science',
+        'abstract': 'A comprehensive study of federated learning techniques that enable collaborative machine learning while preserving data privacy across distributed datasets.',
+        'authors': ['Dr. Helen Zhang', 'Prof. Peter Miller'],
+        'publishedDate': datetime(2025, 1, 30),
+        'topic': 'Data Science',
+        'journal': 'Nature Machine Intelligence',
+        'keywords': ['federated learning', 'privacy', 'distributed ML']
+    },
+    {
+        'title': 'Explainable AI in Healthcare: Trust and Transparency',
+        'abstract': 'This paper explores the application of explainable AI techniques in healthcare systems, addressing the need for transparency and trust in medical AI decision-making.',
+        'authors': ['Dr. Catherine White', 'Dr. Andrew Taylor'],
+        'publishedDate': datetime(2025, 2, 12),
+        'topic': 'AI',
+        'journal': 'Nature Digital Medicine',
+        'keywords': ['explainable AI', 'healthcare', 'medical AI', 'transparency']
+    }
+]
+
+@rag_bp.route('/research', methods=['GET'])
+@jwt_required()
+def get_research_papers():
+    """Get research papers with RAG-based summarization"""
+    try:
+        topic = request.args.get('topic', '').strip()
+        
+        if not topic:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Topic parameter is required'
+            }), 400
+        
+        # Valid topics
+        valid_topics = ['AI', 'ML', 'Cyber', 'Web', 'App', 'Software Engineering', 'Blockchain', 'IoT', 'Data Science']
+        if topic not in valid_topics:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': f'Invalid topic. Must be one of: {", ".join(valid_topics)}'
+            }), 400
+        
+        # Ensure research papers are seeded
+        await_seed_research_papers()
+        
+        # Get papers from database
+        db = get_db()
+        papers = list(db.research_papers.find({'topic': topic}).sort('publishedDate', -1).limit(10))
+        
+        if not papers:
+            return jsonify({
+                'error': 'Not Found',
+                'message': f'No research papers found for topic: {topic}'
+            }), 404
+        
+        # Get top 3 most recent papers for RAG
+        top_papers = papers[:3]
+        
+        try:
+            # Check Ollama health
+            if not ollama_client.check_health():
+                # Return papers without AI summarization
+                return jsonify({
+                    'topic': topic,
+                    'papers': [format_paper(paper) for paper in papers],
+                    'insights': [],
+                    'source': 'database_only',
+                    'message': 'AI summarization service unavailable'
+                }), 200
+            
+            # Generate RAG-based summary using Ollama
+            prompt = ollama_client.generate_research_summary_prompt(topic, top_papers)
+            response = ollama_client.chat(prompt)
+            
+            # Parse JSON response
+            try:
+                summary_data = json.loads(response)
+                insights = summary_data.get('insights', [])
+            except json.JSONDecodeError:
+                # Try to extract JSON from response
+                import re
+                json_match = re.search(r'\{.*\}', response, re.DOTALL)
+                if json_match:
+                    summary_data = json.loads(json_match.group())
+                    insights = summary_data.get('insights', [])
+                else:
+                    insights = []
+            
+            return jsonify({
+                'topic': topic,
+                'papers': [format_paper(paper) for paper in papers],
+                'insights': insights,
+                'source': 'rag_enhanced'
+            }), 200
+            
+        except Exception as e:
+            logger.warning(f"RAG summarization failed: {e}")
+            # Return papers without AI insights
+            return jsonify({
+                'topic': topic,
+                'papers': [format_paper(paper) for paper in papers],
+                'insights': [],
+                'source': 'database_only',
+                'message': 'AI summarization failed'
+            }), 200
+        
+    except Exception as e:
+        logger.error(f"Get research papers error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to get research papers'
+        }), 500
+
+@rag_bp.route('/search', methods=['POST'])
+@jwt_required()
+def search_research_papers():
+    """Search research papers using embeddings and RAG"""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Request body is required'
+            }), 400
+        
+        query = data.get('query', '').strip()
+        topic = data.get('topic', '').strip()
+        
+        if not query:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Query is required'
+            }), 400
+        
+        # Ensure research papers are seeded
+        await_seed_research_papers()
+        
+        db = get_db()
+        
+        # Build search filter
+        search_filter = {'$text': {'$search': query}}
+        if topic:
+            search_filter['topic'] = topic
+        
+        # Search papers
+        papers = list(db.research_papers.find(search_filter).limit(10))
+        
+        if not papers:
+            # Fallback to topic-based search if no text matches
+            if topic:
+                papers = list(db.research_papers.find({'topic': topic}).limit(5))
+        
+        if not papers:
+            return jsonify({
+                'query': query,
+                'topic': topic,
+                'papers': [],
+                'insights': [],
+                'message': 'No papers found matching your query'
+            }), 200
+        
+        try:
+            # Generate insights using RAG
+            if ollama_client.check_health():
+                papers_text = '\n'.join([f"Title: {paper['title']}\nAbstract: {paper['abstract']}" for paper in papers[:3]])
+                prompt = f"""Based on the search query "{query}" and the following research papers, provide 3 key insights:
+
+{papers_text}
+
+Format as JSON:
+{{
+    "insights": [
+        {{
+            "title": "Insight title",
+            "summary": "Brief summary of the key finding"
+        }}
+    ]
+}}"""
+                
+                response = ollama_client.chat(prompt)
+                
+                try:
+                    summary_data = json.loads(response)
+                    insights = summary_data.get('insights', [])
+                except:
+                    insights = []
+            else:
+                insights = []
+                
+        except Exception as e:
+            logger.warning(f"RAG search summarization failed: {e}")
+            insights = []
+        
+        return jsonify({
+            'query': query,
+            'topic': topic,
+            'papers': [format_paper(paper) for paper in papers],
+            'insights': insights
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Search research papers error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to search research papers'
+        }), 500
+
+@rag_bp.route('/topics', methods=['GET'])
+@jwt_required()
+def get_research_topics():
+    """Get all available research topics with paper counts"""
+    try:
+        # Ensure research papers are seeded
+        await_seed_research_papers()
+        
+        db = get_db()
+        
+        # Get topic counts
+        pipeline = [
+            {'$group': {'_id': '$topic', 'count': {'$sum': 1}}},
+            {'$sort': {'_id': 1}}
+        ]
+        
+        topic_counts = list(db.research_papers.aggregate(pipeline))
+        
+        topics = []
+        for item in topic_counts:
+            topics.append({
+                'name': item['_id'],
+                'count': item['count']
+            })
+        
+        return jsonify({
+            'topics': topics
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Get research topics error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to get research topics'
+        }), 500
+
+def await_seed_research_papers():
+    """Seed research papers if collection is empty"""
+    try:
+        db = get_db()
+        
+        # Check if papers already exist
+        if db.research_papers.count_documents({}) > 0:
+            return
+        
+        logger.info("Seeding research papers...")
+        
+        # Insert mock papers
+        papers_to_insert = []
+        for paper_data in MOCK_RESEARCH_PAPERS:
+            papers_to_insert.append({
+                'title': paper_data['title'],
+                'abstract': paper_data['abstract'],
+                'authors': paper_data['authors'],
+                'publishedDate': paper_data['publishedDate'],
+                'topic': paper_data['topic'],
+                'journal': paper_data['journal'],
+                'keywords': paper_data['keywords'],
+                'citationCount': 0,
+                'isHighImpact': False
+            })
+        
+        db.research_papers.insert_many(papers_to_insert)
+        
+        # Generate embeddings for papers if Ollama is available
+        try:
+            if ollama_client.check_health():
+                for paper in papers_to_insert:
+                    embedding_text = f"{paper['title']} {paper['abstract']}"
+                    embedding = ollama_client.generate_embedding(embedding_text)
+                    
+                    db.paper_embeddings.insert_one({
+                        'paperId': paper['_id'],
+                        'topic': paper['topic'],
+                        'embedding': embedding,
+                        'text': embedding_text
+                    })
+        except Exception as e:
+            logger.warning(f"Failed to generate paper embeddings: {e}")
+        
+        logger.info(f"Seeded {len(papers_to_insert)} research papers")
+        
+    except Exception as e:
+        logger.error(f"Failed to seed research papers: {e}")
+
+def format_paper(paper):
+    """Format paper data for API response"""
+    return {
+        'id': str(paper['_id']),
+        'title': paper['title'],
+        'abstract': paper['abstract'],
+        'authors': paper['authors'],
+        'publishedDate': paper['publishedDate'].strftime('%Y-%m-%d'),
+        'topic': paper['topic'],
+        'journal': paper.get('journal', ''),
+        'keywords': paper.get('keywords', []),
+        'citationCount': paper.get('citationCount', 0)
+    }
+

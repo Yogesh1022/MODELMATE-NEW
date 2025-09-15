@@ -1,0 +1,244 @@
+from fastapi import APIRouter, HTTPException, Depends, status
+from pydantic import BaseModel
+from typing import List, Optional
+from modules.services.ollama_client import ollama_client
+from utils.auth import get_current_user
+import logging
+
+logger = logging.getLogger(__name__)
+
+# Pydantic models
+class HelpRequest(BaseModel):
+    query: str
+    context: Optional[str] = None
+
+class HelpResponse(BaseModel):
+    response: str
+    suggestions: Optional[List[str]] = None
+
+help_router = APIRouter()
+
+@help_router.post("/chat", response_model=HelpResponse)
+def help_chat():
+    """Chat with the help bot"""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Request body is required'
+            }), 400
+        
+        user_message = data.get('message', '').strip()
+        
+        if not user_message:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Message is required'
+            }), 400
+        
+        try:
+            # Check Ollama health
+            if not ollama_client.check_health():
+                return jsonify({
+                    'error': 'Service Unavailable',
+                    'message': 'Help bot service is currently unavailable. Please try again later.'
+                }), 503
+            
+            # Create help bot prompt
+            system_prompt = """You are a helpful assistant for the SDLC Dashboard application. You help users with:
+
+1. Understanding software development lifecycle (SDLC) phases
+2. Project management and planning
+3. Diagram generation and interpretation (class diagrams, sequence diagrams, use case diagrams, flowcharts, ERDs)
+4. Software engineering best practices
+5. Technology recommendations for different project categories (AI, ML, Cyber, Web, App, Software Engineering, Blockchain, IoT, Data Science)
+6. Troubleshooting common development issues
+
+Please provide helpful, accurate, and concise responses. If you're unsure about something specific to the SDLC Dashboard application, acknowledge the limitation and provide general guidance instead.
+
+User question: """
+            
+            full_prompt = system_prompt + user_message
+            
+            # Get response from Ollama
+            response = ollama_client.chat(full_prompt)
+            
+            return jsonify({
+                'message': user_message,
+                'response': response,
+                'timestamp': '2025-01-01T00:00:00Z'  # You might want to use actual timestamp
+            }), 200
+            
+        except Exception as e:
+            logger.error(f"Help bot error: {e}")
+            
+            # Provide fallback responses for common questions
+            fallback_response = get_fallback_response(user_message)
+            
+            return jsonify({
+                'message': user_message,
+                'response': fallback_response,
+                'timestamp': '2025-01-01T00:00:00Z',
+                'fallback': True
+            }), 200
+        
+    except Exception as e:
+        logger.error(f"Help chat error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to process help request'
+        }), 500
+
+@help_bp.route('/topics', methods=['GET'])
+@jwt_required()
+def get_help_topics():
+    """Get available help topics"""
+    try:
+        topics = [
+            {
+                'id': 'sdlc',
+                'title': 'SDLC Phases',
+                'description': 'Learn about software development lifecycle phases',
+                'keywords': ['requirements', 'design', 'implementation', 'testing', 'deployment', 'maintenance']
+            },
+            {
+                'id': 'diagrams',
+                'title': 'Diagram Types',
+                'description': 'Understanding different types of software diagrams',
+                'keywords': ['class diagram', 'sequence diagram', 'use case', 'flowchart', 'ERD']
+            },
+            {
+                'id': 'projects',
+                'title': 'Project Management',
+                'description': 'Tips for managing software projects effectively',
+                'keywords': ['planning', 'estimation', 'tracking', 'team management']
+            },
+            {
+                'id': 'technologies',
+                'title': 'Technology Stack',
+                'description': 'Choosing the right technologies for your project',
+                'keywords': ['frameworks', 'databases', 'programming languages', 'tools']
+            },
+            {
+                'id': 'best-practices',
+                'title': 'Best Practices',
+                'description': 'Software engineering best practices and patterns',
+                'keywords': ['coding standards', 'design patterns', 'testing', 'documentation']
+            },
+            {
+                'id': 'troubleshooting',
+                'title': 'Troubleshooting',
+                'description': 'Common issues and their solutions',
+                'keywords': ['debugging', 'performance', 'deployment issues', 'integration']
+            }
+        ]
+        
+        return jsonify({
+            'topics': topics
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Get help topics error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to get help topics'
+        }), 500
+
+@help_bp.route('/faq', methods=['GET'])
+@jwt_required()
+def get_faq():
+    """Get frequently asked questions"""
+    try:
+        faq = [
+            {
+                'question': 'What is the SDLC Dashboard?',
+                'answer': 'The SDLC Dashboard is a comprehensive tool for managing software development lifecycle projects. It helps you plan, track, and visualize your software projects through various phases and diagram types.'
+            },
+            {
+                'question': 'How do I create a new project?',
+                'answer': 'You can create a new project by using the search functionality. Enter your project idea and select a category (AI, ML, Web, etc.). The system will either find existing similar projects or generate a new one for you.'
+            },
+            {
+                'question': 'What types of diagrams are supported?',
+                'answer': 'The dashboard supports Class Diagrams, Sequence Diagrams, Use Case Diagrams, Process Flowcharts, and Entity Relationship Diagrams (ERDs). These help visualize different aspects of your software project.'
+            },
+            {
+                'question': 'How does the AI project generation work?',
+                'answer': 'When you search for a project that doesn\'t exist in our database, the system uses AI to generate a comprehensive project plan including SDLC phases and diagram descriptions tailored to your requirements.'
+            },
+            {
+                'question': 'Can I modify generated projects?',
+                'answer': 'Yes, you can edit and customize any project details including descriptions, SDLC phases, and diagram specifications to better match your specific requirements.'
+            },
+            {
+                'question': 'What is the Research Papers feature?',
+                'answer': 'The Research Papers feature provides access to the latest academic research in your project domain, helping you stay updated with current trends and best practices.'
+            }
+        ]
+        
+        return jsonify({
+            'faq': faq
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Get FAQ error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to get FAQ'
+        }), 500
+
+def get_fallback_response(user_message: str) -> str:
+    """Provide fallback responses when AI is unavailable"""
+    message_lower = user_message.lower()
+    
+    # SDLC related questions
+    if any(word in message_lower for word in ['sdlc', 'lifecycle', 'phases']):
+        return """The Software Development Lifecycle (SDLC) consists of six main phases:
+
+1. **Requirements Analysis**: Gathering and documenting what the software should do
+2. **Design**: Planning the system architecture and user interface
+3. **Implementation**: Writing the actual code
+4. **Testing**: Verifying the software works correctly
+5. **Deployment**: Releasing the software to users
+6. **Maintenance**: Ongoing updates and bug fixes
+
+Each phase is important for creating successful software projects."""
+    
+    # Diagram related questions
+    elif any(word in message_lower for word in ['diagram', 'class', 'sequence', 'use case', 'flowchart', 'erd']):
+        return """The dashboard supports several diagram types:
+
+- **Class Diagrams**: Show classes, attributes, and relationships
+- **Sequence Diagrams**: Illustrate interactions over time
+- **Use Case Diagrams**: Display actors and their interactions with the system
+- **Flowcharts**: Represent process flows and decision points
+- **ERDs**: Model data relationships and database structure
+
+These diagrams help visualize different aspects of your software project."""
+    
+    # Project related questions
+    elif any(word in message_lower for word in ['project', 'create', 'generate']):
+        return """To work with projects:
+
+1. Use the search feature to find existing projects or generate new ones
+2. Select a category that matches your project type (AI, ML, Web, etc.)
+3. Review the generated SDLC phases and diagrams
+4. Customize the project details as needed
+5. Use the diagram generation feature to visualize your project
+
+The system can generate comprehensive project plans based on your requirements."""
+    
+    # General help
+    else:
+        return """I'm here to help with the SDLC Dashboard! I can assist you with:
+
+- Understanding SDLC phases and best practices
+- Working with different types of software diagrams
+- Project planning and management
+- Technology recommendations
+- Troubleshooting common issues
+
+Please feel free to ask specific questions about any of these topics, or use the FAQ section for common questions."""
+

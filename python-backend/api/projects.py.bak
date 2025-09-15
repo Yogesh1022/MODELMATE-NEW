@@ -1,0 +1,397 @@
+from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required, get_jwt_identity
+from models.project import Project
+from models.user import User
+from services.ollama_client import ollama_client
+from config.database import get_db
+import json
+import logging
+
+logger = logging.getLogger(__name__)
+projects_bp = Blueprint('projects', __name__)
+
+@projects_bp.route('/categories', methods=['GET'])
+@jwt_required()
+def get_categories():
+    """Get all available project categories"""
+    try:
+        categories = Project.get_categories()
+        
+        # Get project counts for each category
+        category_stats = []
+        for category in categories:
+            count = Project.count_by_category(category)
+            category_stats.append({
+                'name': category,
+                'count': count
+            })
+        
+        return jsonify({
+            'categories': category_stats
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Get categories error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to get categories'
+        }), 500
+
+@projects_bp.route('', methods=['GET'])
+@jwt_required()
+def get_projects():
+    """Get projects with optional category filter"""
+    try:
+        category = request.args.get('category')
+        page = int(request.args.get('page', 1))
+        limit = int(request.args.get('limit', 10))
+        skip = (page - 1) * limit
+        
+        if category:
+            if not Project.validate_category(category):
+                return jsonify({
+                    'error': 'Validation Error',
+                    'message': f'Invalid category. Must be one of: {", ".join(Project.get_categories())}'
+                }), 400
+            
+            projects = Project.find_by_category(category, skip=skip, limit=limit)
+            total_count = Project.count_by_category(category)
+        else:
+            projects = Project.get_all_projects(skip=skip, limit=limit)
+            total_count = Project.count_by_category()
+        
+        projects_data = [project.to_dict() for project in projects]
+        
+        return jsonify({
+            'projects': projects_data,
+            'pagination': {
+                'page': page,
+                'limit': limit,
+                'total': total_count,
+                'pages': (total_count + limit - 1) // limit
+            }
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Get projects error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to get projects'
+        }), 500
+
+@projects_bp.route('/<project_id>', methods=['GET'])
+@jwt_required()
+def get_project(project_id):
+    """Get a specific project by ID"""
+    try:
+        project = Project.find_by_id(project_id)
+        
+        if not project:
+            return jsonify({
+                'error': 'Not Found',
+                'message': 'Project not found'
+            }), 404
+        
+        return jsonify({
+            'project': project.to_dict()
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Get project error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to get project'
+        }), 500
+
+@projects_bp.route('/search', methods=['POST'])
+@jwt_required()
+def search_projects():
+    """Search for projects or generate new ones using Ollama"""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Request body is required'
+            }), 400
+        
+        query = data.get('query', '').strip()
+        category = data.get('category', '').strip()
+        
+        if not query:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Query is required'
+            }), 400
+        
+        if not category or not Project.validate_category(category):
+            return jsonify({
+                'error': 'Validation Error',
+                'message': f'Valid category is required. Must be one of: {", ".join(Project.get_categories())}'
+            }), 400
+        
+        # First, search existing projects
+        existing_projects = Project.search_projects(query, category, limit=5)
+        
+        if existing_projects:
+            logger.info(f"Found {len(existing_projects)} existing projects for query: {query}")
+            return jsonify({
+                'projects': [project.to_dict() for project in existing_projects],
+                'source': 'database'
+            }), 200
+        
+        # If no existing projects found, generate new one using Ollama
+        logger.info(f"No existing projects found. Generating new project for query: {query}")
+        
+        try:
+            # Check Ollama health
+            if not ollama_client.check_health():
+                return jsonify({
+                    'error': 'Service Unavailable',
+                    'message': 'AI service is not available. Please try again later.'
+                }), 503
+            
+            # Generate project using Ollama
+            prompt = ollama_client.generate_project_prompt(query, category)
+            response = ollama_client.chat(prompt)
+            
+            # Parse JSON response
+            try:
+                project_data = json.loads(response)
+            except json.JSONDecodeError:
+                # Try to extract JSON from response if it's wrapped in text
+                import re
+                json_match = re.search(r'\{.*\}', response, re.DOTALL)
+                if json_match:
+                    project_data = json.loads(json_match.group())
+                else:
+                    raise ValueError("Invalid JSON response from AI")
+            
+            # Validate required fields
+            required_fields = ['name', 'description', 'idea', 'sdlc', 'diagrams']
+            for field in required_fields:
+                if field not in project_data:
+                    raise ValueError(f"Missing required field: {field}")
+            
+            # Create and save project
+            user_id = get_jwt_identity()
+            project = Project(
+                name=project_data['name'],
+                category=category,
+                description=project_data['description'],
+                idea=project_data['idea'],
+                sdlc=project_data['sdlc'],
+                diagrams=project_data['diagrams']
+            )
+            
+            project.created_by = user_id
+            project.is_generated = True
+            project.generate_tags()
+            
+            # Set difficulty and duration if provided
+            if 'difficulty' in project_data:
+                project.difficulty = project_data['difficulty']
+            if 'estimated_duration' in project_data:
+                project.estimated_duration = project_data['estimated_duration']
+            
+            project.save()
+            
+            # Generate and save embedding for future searches
+            try:
+                embedding_text = f"{project.name} {project.description} {project.idea}"
+                embedding = ollama_client.generate_embedding(embedding_text)
+                
+                db = get_db()
+                db.project_embeddings.insert_one({
+                    'projectId': project._id,
+                    'domain': category,
+                    'embedding': embedding,
+                    'text': embedding_text
+                })
+                
+            except Exception as e:
+                logger.warning(f"Failed to generate embedding: {e}")
+            
+            logger.info(f"Generated new project: {project.name}")
+            
+            return jsonify({
+                'projects': [project.to_dict()],
+                'source': 'generated'
+            }), 201
+            
+        except Exception as e:
+            logger.error(f"Project generation error: {e}")
+            return jsonify({
+                'error': 'Generation Failed',
+                'message': f'Failed to generate project: {str(e)}'
+            }), 500
+        
+    except Exception as e:
+        logger.error(f"Search projects error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to search projects'
+        }), 500
+
+@projects_bp.route('', methods=['POST'])
+@jwt_required()
+def create_project():
+    """Create a new project manually"""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Request body is required'
+            }), 400
+        
+        # Validate required fields
+        required_fields = ['name', 'category', 'description', 'idea', 'sdlc', 'diagrams']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({
+                    'error': 'Validation Error',
+                    'message': f'Missing required field: {field}'
+                }), 400
+        
+        user_id = get_jwt_identity()
+        
+        # Create project
+        project = Project(
+            name=data['name'],
+            category=data['category'],
+            description=data['description'],
+            idea=data['idea'],
+            sdlc=data['sdlc'],
+            diagrams=data['diagrams']
+        )
+        
+        project.created_by = user_id
+        
+        # Set optional fields
+        if 'difficulty' in data:
+            project.difficulty = data['difficulty']
+        if 'estimated_duration' in data:
+            project.estimated_duration = data['estimated_duration']
+        if 'tags' in data:
+            project.tags = data['tags']
+        
+        project.save()
+        
+        return jsonify({
+            'message': 'Project created successfully',
+            'project': project.to_dict()
+        }), 201
+        
+    except Exception as e:
+        logger.error(f"Create project error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': f'Failed to create project: {str(e)}'
+        }), 500
+
+@projects_bp.route('/<project_id>', methods=['PUT'])
+@jwt_required()
+def update_project(project_id):
+    """Update an existing project"""
+    try:
+        project = Project.find_by_id(project_id)
+        
+        if not project:
+            return jsonify({
+                'error': 'Not Found',
+                'message': 'Project not found'
+            }), 404
+        
+        user_id = get_jwt_identity()
+        user = User.find_by_id(user_id)
+        
+        # Check if user can update this project
+        if project.created_by != user_id and user.role != 'admin':
+            return jsonify({
+                'error': 'Forbidden',
+                'message': 'You can only update your own projects'
+            }), 403
+        
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Request body is required'
+            }), 400
+        
+        # Update fields
+        if 'name' in data:
+            project.name = data['name']
+        if 'description' in data:
+            project.description = data['description']
+        if 'idea' in data:
+            project.idea = data['idea']
+        if 'sdlc' in data:
+            project.sdlc = data['sdlc']
+        if 'diagrams' in data:
+            project.diagrams = data['diagrams']
+        if 'difficulty' in data:
+            project.difficulty = data['difficulty']
+        if 'estimated_duration' in data:
+            project.estimated_duration = data['estimated_duration']
+        if 'tags' in data:
+            project.tags = data['tags']
+        
+        project.save()
+        
+        return jsonify({
+            'message': 'Project updated successfully',
+            'project': project.to_dict()
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Update project error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': f'Failed to update project: {str(e)}'
+        }), 500
+
+@projects_bp.route('/<project_id>', methods=['DELETE'])
+@jwt_required()
+def delete_project(project_id):
+    """Delete a project"""
+    try:
+        project = Project.find_by_id(project_id)
+        
+        if not project:
+            return jsonify({
+                'error': 'Not Found',
+                'message': 'Project not found'
+            }), 404
+        
+        user_id = get_jwt_identity()
+        user = User.find_by_id(user_id)
+        
+        # Check if user can delete this project
+        if project.created_by != user_id and user.role != 'admin':
+            return jsonify({
+                'error': 'Forbidden',
+                'message': 'You can only delete your own projects'
+            }), 403
+        
+        # Delete project and related embeddings
+        project.delete()
+        
+        db = get_db()
+        db.project_embeddings.delete_many({'projectId': project._id})
+        
+        return jsonify({
+            'message': 'Project deleted successfully'
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Delete project error: {e}")
+        return jsonify({
+            'error': 'Server Error',
+            'message': 'Failed to delete project'
+        }), 500
+

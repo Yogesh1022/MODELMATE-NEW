@@ -1,0 +1,64 @@
+# FastAPI and ASGI server
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+
+# Authentication and Security
+python-jose[cryptography]==3.3.0
+python-multipart==0.0.6
+bcrypt==4.1.2
+passlib[bcrypt]==1.7.4
+
+# Database
+pymongo==4.6.0
+
+# Validation and Data Types
+pydantic[email]==2.5.0
+email-validator==2.1.0
+
+# Environment and Configuration
+python-dotenv==1.0.0
+
+# ML and Data Processing
+numpy==1.24.3
+scikit-learn==1.3.0
+matplotlib==3.7.2
+
+# Utilities
+requests==2.31.0
+aiohttp==3.9.0
+Pillow==10.0.1
+plantuml==0.3.0
+graphviz==0.20.1
+
+# # Utilities
+# requests==2.32.3
+# python-dotenv==1.0.1
+
+# # Data Science / ML
+# numpy==1.26.4
+# scikit-learn==1.5.2
+# matplotlib==3.9.2
+# Pillow==10.4.0
+
+# # Diagrams / Graphs
+# plantuml==0.3.0
+# graphviz==0.20.3
+
+# # LangChain + Ollama (latest stable versions)
+# langchain>=0.3.7
+# langchain-core>=0.3.49
+# langchain-groq==0.3.2
+
+# ollama==0.5.3
+# sse-starlette==2.3.4
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-dotenv==1.0.0
+pymongo==4.6.0
+pydantic[email]==2.5.0
+requests==2.31.0
+bcrypt==4.1.2
+email-validator==2.1.0
