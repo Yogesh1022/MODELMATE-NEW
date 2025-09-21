@@ -52,75 +52,164 @@ const ProjectSelector = ({ selectedCategory, onProjectSelect, onCategoryChange, 
     software: Code2
   };
 
-    // Filter projects based on category and search
-  // useEffect(() => {
-  //   try {
-  //     setIsLoading(true);
-  //     setError(null);
-
-  //     // Always use allProjectsData as the source
-  //     let filtered = [...(allProjectsData || [])];
-
-  //     // Only filter by category if one is selected
-  //         if (selectedCategory && selectedCategory !== 'all') {
-  //           const category = selectedCategory.toLowerCase();
-  //         }
-  //         setProjects(filtered);
-  //         setFilteredProjects(filtered);
-  //         setIsLoading(false);
-  //       } catch (err) {
-  //         setError('Failed to load projects');
-  //         setIsLoading(false);
-  //       }
-  //     }, [selectedCategory, allProjectsData]);
-
-  // In ProjectSelector.jsx, from line 56 to 65
-// In ProjectSelector.jsx, from line 56 to 76
-// In ProjectSelector.jsx
-// In ProjectSelector.jsx, from line 88 to 109
-// In ProjectSelector.jsx, from line 88 to 109
-
-// In ProjectSelector.jsx, from line 88 to 109
-
-// In ProjectSelector.jsx, from line 88 to 109
-
-useEffect(() => {
+  // Filter projects based on category and search
+  useEffect(() => {
     try {
       setIsLoading(true);
       setError(null);
 
+      console.log('ProjectSelector: Loading projects...', {
+        selectedCategory,
+        allProjectsDataLength: allProjectsData?.length || 0,
+        allProjectsData: allProjectsData
+      });
+
+      // Debug: Show first few items of allProjectsData to understand structure
+      if (allProjectsData && allProjectsData.length > 0) {
+        console.log('ProjectSelector: First 3 data items:', allProjectsData.slice(0, 3));
+        console.log('ProjectSelector: Sample data structure:', {
+          firstItem: allProjectsData[0],
+          hasMetadata: !!allProjectsData[0]?.metadata,
+          hasDomain: !!allProjectsData[0]?.domain,
+          hasProjects: !!allProjectsData[0]?.projects,
+          projects: allProjectsData[0]?.projects?.length || 0
+        });
+      }
+
       let projectsToDisplay = [];
       
       if (selectedCategory && allProjectsData.length > 0) {
-        // Find the domain document that matches the selected category ID
-        const domainDocument = allProjectsData.find(d => 
-          // Add safe checks to prevent crash on undefined properties
-          d?.metadata?.domain && d.metadata.domain.toLowerCase().replace(/\s/g, '_') === selectedCategory
-        );
+        console.log('ProjectSelector: Filtering by category:', selectedCategory);
         
-        // If the domain document is found, get its nested projects array
-        if (domainDocument && domainDocument.projects) {
-          projectsToDisplay = domainDocument.projects;
+        // Only filter if we actually have a valid category selection
+        if (selectedCategory !== 'all' && selectedCategory !== null) {
+          console.log('ProjectSelector: Looking for category match...');
+          
+          // Try multiple ways to match the category
+          const domainDocument = allProjectsData.find((d, index) => {
+            // Check various possible domain property locations and formats
+            const domain1 = d?.metadata?.domain || '';
+            const domain2 = d?.domain || '';
+            const domain3 = d?.category || '';
+            const title = d?.title || '';
+            
+            // Handle both string and object selectedCategory
+            const categoryId = selectedCategory?.id || selectedCategory;
+            const categoryName = selectedCategory?.name || selectedCategory;
+            
+            console.log(`ProjectSelector: Checking item ${index}:`, {
+              domain1,
+              domain2, 
+              domain3,
+              title,
+              categoryId,
+              categoryName,
+              fullItem: d
+            });
+            
+            // Try matching with different formats and mappings
+            const matches = [
+              // Direct string matches
+              domain1.toLowerCase() === categoryId?.toLowerCase(),
+              domain2.toLowerCase() === categoryId?.toLowerCase(),
+              domain3.toLowerCase() === categoryId?.toLowerCase(),
+              title.toLowerCase() === categoryId?.toLowerCase(),
+              
+              // With underscores
+              domain1.toLowerCase().replace(/\s/g, '_') === categoryId?.toLowerCase(),
+              domain2.toLowerCase().replace(/\s/g, '_') === categoryId?.toLowerCase(),
+              title.toLowerCase().replace(/\s/g, '_') === categoryId?.toLowerCase(),
+              
+              // Category name matches
+              domain1.toLowerCase() === categoryName?.toLowerCase(),
+              domain2.toLowerCase() === categoryName?.toLowerCase(),
+              title.toLowerCase() === categoryName?.toLowerCase(),
+              
+              // Special cases for common categories
+              domain1.toLowerCase().includes('artificial') && categoryId === 'ai',
+              domain2.toLowerCase().includes('artificial') && categoryId === 'ai',
+              title.toLowerCase().includes('artificial') && categoryId === 'ai',
+              domain1.toLowerCase().includes('security') && categoryId === 'security',
+              domain2.toLowerCase().includes('security') && categoryId === 'security',
+              title.toLowerCase().includes('security') && categoryId === 'security',
+              domain1.toLowerCase().includes('cyber') && categoryId === 'security',
+              domain2.toLowerCase().includes('cyber') && categoryId === 'security',
+              title.toLowerCase().includes('cyber') && categoryId === 'security',
+              
+              // Web development
+              domain1.toLowerCase().includes('web') && categoryId === 'web',
+              domain2.toLowerCase().includes('web') && categoryId === 'web',
+              title.toLowerCase().includes('web') && categoryId === 'web',
+              
+              // Mobile
+              domain1.toLowerCase().includes('mobile') && categoryId === 'mobile',
+              domain2.toLowerCase().includes('mobile') && categoryId === 'mobile',
+              title.toLowerCase().includes('mobile') && categoryId === 'mobile',
+              domain1.toLowerCase().includes('app') && categoryId === 'mobile',
+              domain2.toLowerCase().includes('app') && categoryId === 'mobile',
+              title.toLowerCase().includes('app') && categoryId === 'mobile'
+            ];
+            
+            const isMatch = matches.some(match => match);
+            if (isMatch) {
+              console.log(`ProjectSelector: Found match at index ${index}!`, d);
+            }
+            
+            return isMatch;
+          });
+          
+          console.log('ProjectSelector: Found domain document:', domainDocument);
+          
+          if (domainDocument?.projects) {
+            projectsToDisplay = domainDocument.projects;
+          } else if (domainDocument && Array.isArray(domainDocument)) {
+            // If the document itself is an array of projects
+            projectsToDisplay = domainDocument;
+          }
+        } else {
+          // If category is 'all' or null, show all projects
+          projectsToDisplay = allProjectsData.flatMap(d => {
+            if (d?.projects && Array.isArray(d.projects)) {
+              return d.projects;
+            } else if (Array.isArray(d)) {
+              return d;
+            } else {
+              return [];
+            }
+          });
         }
       } else if (allProjectsData.length > 0) {
+        console.log('ProjectSelector: No category selected, showing all projects');
         // If no category is selected, flatten all projects into a single array
-        projectsToDisplay = allProjectsData.flatMap(d => d.projects);
+        projectsToDisplay = allProjectsData.flatMap(d => {
+          if (d?.projects && Array.isArray(d.projects)) {
+            return d.projects;
+          } else if (Array.isArray(d)) {
+            return d;
+          } else {
+            return [];
+          }
+        });
       }
       
-      setProjects(projectsToDisplay);
-      setFilteredProjects(projectsToDisplay);
+      console.log('ProjectSelector: Projects to display:', projectsToDisplay?.length || 0);
+      
+      // Limit the number of projects to prevent performance issues
+      const limitedProjects = projectsToDisplay.slice(0, 50); // Show max 50 projects
+      console.log('ProjectSelector: Limited projects:', limitedProjects.length);
+      
+      setProjects(limitedProjects);
+      setFilteredProjects(limitedProjects);
 
     } catch (err) {
-      console.error('Error loading projects:', err);
+      console.error('ProjectSelector: Error loading projects:', err);
       setError('Failed to load projects');
       setProjects([]);
       setFilteredProjects([]);
     } finally {
       setIsLoading(false);
     }
-}, [selectedCategory, allProjectsData]);
-
-  // Enhanced search with API support for title-based filtering
+  }, [selectedCategory, allProjectsData]);  // Enhanced search with API support for title-based filtering
   useEffect(() => {
     const searchProjects = async () => {
       if (searchTerm.trim().length > 2) {
@@ -157,9 +246,9 @@ useEffect(() => {
           console.error('Search error:', error);
           // Fallback to local filtering
           const filtered = projects.filter(project =>
-            project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            project.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            project.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
+            (project?.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (project?.description || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (project?.tags || []).some(tag => (tag || '').toLowerCase().includes(searchTerm.toLowerCase()))
           );
           setFilteredProjects(filtered);
         } finally {
@@ -186,12 +275,12 @@ useEffect(() => {
     const sorted = [...filteredProjects].sort((a, b) => {
       switch (sortBy) {
         case 'name':
-          return a.name.localeCompare(b.name);
+          return (a?.name || '').localeCompare(b?.name || '');
         case 'popularity':
-          return b.popularity - a.popularity;
+          return (b?.popularity || 0) - (a?.popularity || 0);
         case 'difficulty':
           const difficultyOrder = { 'Beginner': 1, 'Intermediate': 2, 'Advanced': 3, 'Expert': 4 };
-          return difficultyOrder[a.difficulty] - difficultyOrder[b.difficulty];
+          return difficultyOrder[a?.difficulty || 'Intermediate'] - difficultyOrder[b?.difficulty || 'Intermediate'];
         default:
           return 0;
       }
@@ -400,15 +489,15 @@ useEffect(() => {
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <CardTitle className="text-lg mb-2 line-clamp-1">
-                          {project.name}
+                          {project?.name || 'Untitled Project'}
                         </CardTitle>
                         <CardDescription className="line-clamp-2 mb-3">
-                          {project.description}
+                          {project?.description || 'No description available'}
                         </CardDescription>
                       </div>
                       <div className="flex items-center space-x-1 text-yellow-500">
                         <Star className="h-4 w-4 fill-current" />
-                        <span className="text-sm font-medium">{project.popularity}</span>
+                        <span className="text-sm font-medium">{project?.popularity || 4.0}</span>
                       </div>
                     </div>
                   </CardHeader>
@@ -417,14 +506,14 @@ useEffect(() => {
                     <div className="space-y-3">
                       {/* Tags */}
                       <div className="flex flex-wrap gap-1">
-                        {project.tags.slice(0, 3).map((tag) => (
+                        {(project.tags || []).slice(0, 3).map((tag) => (
                           <Badge key={tag} variant="secondary" className="text-xs">
                             {tag}
                           </Badge>
                         ))}
-                        {project.tags.length > 3 && (
+                        {(project.tags || []).length > 3 && (
                           <Badge variant="outline" className="text-xs">
-                            +{project.tags.length - 3}
+                            +{(project.tags || []).length - 3}
                           </Badge>
                         )}
                       </div>
@@ -433,10 +522,10 @@ useEffect(() => {
                       <div className="flex items-center justify-between text-sm">
                         <div className="flex items-center space-x-2">
                           <Clock className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-muted-foreground">{project.estimatedTime}</span>
+                          <span className="text-muted-foreground">{project?.estimatedTime || '2-4 weeks'}</span>
                         </div>
-                        <Badge className={getDifficultyColor(project.difficulty)}>
-                          {project.difficulty}
+                        <Badge className={getDifficultyColor(project?.difficulty || 'Intermediate')}>
+                          {project?.difficulty || 'Intermediate'}
                         </Badge>
                       </div>
                       

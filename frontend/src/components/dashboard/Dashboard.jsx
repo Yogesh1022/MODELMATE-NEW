@@ -162,7 +162,12 @@ const Dashboard = () => {
         // Fetch all projects for additional context  
         const allProjects = await fetchAllProjects();
         if (!isMounted) return;
-        console.log('All projects loaded:', allProjects);
+        console.log('Dashboard: All projects loaded:', allProjects);
+        console.log('Dashboard: All projects type:', typeof allProjects);
+        console.log('Dashboard: All projects length:', allProjects?.length);
+        if (allProjects && allProjects.length > 0) {
+          console.log('Dashboard: First project sample:', allProjects[0]);
+        }
         setAllProjectsData(allProjects);
         
       } catch (error) {
