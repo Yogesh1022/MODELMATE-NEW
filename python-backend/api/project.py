@@ -9,6 +9,10 @@ from datetime import datetime
 from services.ollama_service import ollama_service
 from models.projects import Project
 
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 # Import mock data as fallback
 try:
     import sys
@@ -74,9 +78,11 @@ class GenerateProjectRequest(BaseModel):
 @router.post("/generate", status_code=status.HTTP_201_CREATED)
 async def generate_and_save_project(request: GenerateProjectRequest):
     """
-    Generates a new project using Ollama and saves it to the database.
+    Generates a new project using Ollama and saves it to the database in the correct domain.
     """
     try:
+        logger.info(f"Generating project for category: {request.category}, prompt: {request.prompt}")
+        
         # Step 1: Generate the project using the Ollama service
         ollama_response_json = await ollama_service.generate_project(request.prompt, request.category)
 
@@ -86,36 +92,190 @@ async def generate_and_save_project(request: GenerateProjectRequest):
                 detail="Failed to generate project from Ollama service."
             )
 
-        # Step 2: Create a new project document from the JSON response
-        new_project_data = {
-            'title': ollama_response_json.get('name', 'Generated Project'),
-            'focus_domain': ollama_response_json.get('category'),
-            'description': ollama_response_json.get('description'),
-            'projects': ollama_response_json.get('projects', []),
-            'ai_subcategories': {},
-            'ai_specialization': {},
-            'generated_at': datetime.utcnow().isoformat(),
-            'total_projects': len(ollama_response_json.get('projects', [])),
-            'version': '1.0.0'
+        logger.info(f"Generated project data: {ollama_response_json}")
+
+        # Step 2: Map category to domain name
+        category_domain_mapping = {
+            'Artificial Intelligence': 'Artificial Intelligence',
+            'AI': 'Artificial Intelligence', 
+            'ai': 'Artificial Intelligence',
+            'Machine Learning': 'Artificial Intelligence',
+            'ML': 'Artificial Intelligence',
+            'Web Development': 'Web Development',
+            'Web': 'Web Development',
+            'web': 'Web Development',
+            'Mobile Development': 'Mobile Development',
+            'Mobile': 'Mobile Development',
+            'App Development': 'Mobile Development',
+            'mobile': 'Mobile Development',
+            'Cyber Security': 'Cyber Security',
+            'Security': 'Cyber Security',
+            'security': 'Cyber Security',
+            'Data Science': 'Data Science',
+            'Data': 'Data Science',
+            'data': 'Data Science',
+            'Blockchain': 'Blockchain',
+            'blockchain': 'Blockchain',
+            'IoT': 'Internet of Things',
+            'Internet of Things': 'Internet of Things',
+            'iot': 'Internet of Things',
+            'Software Engineering': 'Software Engineering',
+            'Software': 'Software Engineering',
+            'software': 'Software Engineering'
         }
         
-        new_project = Project(**new_project_data)
+        domain_name = category_domain_mapping.get(request.category, request.category)
+        logger.info(f"Mapped category '{request.category}' to domain '{domain_name}'")
 
-        # Step 3: Save the new project to MongoDB
+        # Step 3: Create project data structure
+        project_data = {
+            "id": f"gen_{int(datetime.utcnow().timestamp())}",
+            "name": ollama_response_json.get('name', f'Generated {domain_name} Project'),
+            "category": domain_name,
+            "description": ollama_response_json.get('description', 'AI generated project'),
+            "idea": ollama_response_json.get('idea', request.prompt),
+            "difficulty": ollama_response_json.get('difficulty', 'Intermediate'),
+            "estimated_duration": ollama_response_json.get('estimated_duration', '2-4 weeks'),
+            "tags": ollama_response_json.get('tags', [domain_name, 'AI Generated']),
+            "technologies": ollama_response_json.get('technologies', []),
+            "sdlc": ollama_response_json.get('sdlc', {}),
+            "diagrams": ollama_response_json.get('diagrams', {}),
+            "created_by": ollama_response_json.get('created_by', 'AI_GENERATOR'),
+            "is_generated": True,
+            "created_at": ollama_response_json.get('created_at', datetime.utcnow().isoformat()),
+            "updated_at": datetime.utcnow().isoformat(),
+            "source_prompt": request.prompt,
+            "popularity": 4.0  # Default popularity for new projects
+        }
+
+        # Step 4: Find or create the domain document
         db = get_db()
-        result = db.projects.insert_one(new_project.to_dict())
         
-        # Step 4: Return the saved project with its new ID
-        return {"id": str(result.inserted_id), **ollama_response_json}
+        if db is not None:
+            # Try to find existing domain document
+            domain_doc = db.projects.find_one({
+                "$or": [
+                    {"title": {"$regex": domain_name, "$options": "i"}},
+                    {"focus_domain": {"$regex": domain_name, "$options": "i"}},
+                    {"metadata.domain": {"$regex": domain_name, "$options": "i"}}
+                ]
+            })
+            
+            if domain_doc:
+                logger.info(f"Found existing domain document: {domain_doc.get('title', 'Unknown')}")
+                
+                # Add the new project to the existing domain
+                result = db.projects.update_one(
+                    {"_id": domain_doc["_id"]},
+                    {
+                        "$push": {"projects": project_data},
+                        "$inc": {"total_projects": 1},
+                        "$set": {"updated_at": datetime.utcnow().isoformat()}
+                    }
+                )
+                
+                if result.modified_count > 0:
+                    logger.info(f"Successfully added project to existing domain")
+                    # Return the project data
+                    return {
+                        "status": "success",
+                        "message": f"Project added to {domain_name} domain",
+                        "project": ollama_response_json,
+                        "domain_id": str(domain_doc["_id"]),
+                        "project_id": project_data["id"]
+                    }
+                else:
+                    raise Exception("Failed to update domain document")
+            
+            else:
+                logger.info(f"Creating new domain document for: {domain_name}")
+                
+                # Create new domain document
+                new_domain_doc = {
+                    "title": domain_name,
+                    "description": f"Projects related to {domain_name}",
+                    "version": "1.0.0",
+                    "focus_domain": domain_name,
+                    "metadata": {
+                        "domain": domain_name,
+                        "category": domain_name
+                    },
+                    "subcategories": [ollama_response_json.get('category', domain_name)],
+                    "projects": [project_data],
+                    "total_projects": 1,
+                    "created_at": datetime.utcnow().isoformat(),
+                    "updated_at": datetime.utcnow().isoformat(),
+                    "generated_at": datetime.utcnow().isoformat()
+                }
+                
+                result = db.projects.insert_one(new_domain_doc)
+                
+                if result.inserted_id:
+                    logger.info(f"Successfully created new domain document")
+                    return {
+                        "status": "success", 
+                        "message": f"Created new {domain_name} domain with project",
+                        "project": ollama_response_json,
+                        "domain_id": str(result.inserted_id),
+                        "project_id": project_data["id"]
+                    }
+                else:
+                    raise Exception("Failed to create domain document")
+        else:
+            logger.warning("Database connection not available, returning generated project only")
+            return {
+                "status": "success",
+                "message": "Project generated (database not available)",
+                "project": ollama_response_json,
+                "project_id": project_data["id"]
+            }
 
     except HTTPException:
         raise
     except Exception as e:
-        logging.error(f"Error generating and saving project: {e}")
+        logger.error(f"Error generating and saving project: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"An error occurred while generating the project: {str(e)}"
         )
+
+@router.get("/categories/mappings")
+async def get_category_mappings():
+    """Get available category to domain mappings"""
+    mappings = {
+        'Artificial Intelligence': 'Artificial Intelligence',
+        'AI': 'Artificial Intelligence', 
+        'ai': 'Artificial Intelligence',
+        'Machine Learning': 'Artificial Intelligence',
+        'ML': 'Artificial Intelligence',
+        'Web Development': 'Web Development',
+        'Web': 'Web Development',
+        'web': 'Web Development',
+        'Mobile Development': 'Mobile Development',
+        'Mobile': 'Mobile Development',
+        'App Development': 'Mobile Development',
+        'mobile': 'Mobile Development',
+        'Cyber Security': 'Cyber Security',
+        'Security': 'Cyber Security',
+        'security': 'Cyber Security',
+        'Data Science': 'Data Science',
+        'Data': 'Data Science',
+        'data': 'Data Science',
+        'Blockchain': 'Blockchain',
+        'blockchain': 'Blockchain',
+        'IoT': 'Internet of Things',
+        'Internet of Things': 'Internet of Things',
+        'iot': 'Internet of Things',
+        'Software Engineering': 'Software Engineering',
+        'Software': 'Software Engineering',
+        'software': 'Software Engineering'
+    }
+    
+    return {
+        "mappings": mappings,
+        "supported_domains": list(set(mappings.values())),
+        "total_mappings": len(mappings)
+    }
 
 @router.get("/raw")
 async def get_all_projects_raw():

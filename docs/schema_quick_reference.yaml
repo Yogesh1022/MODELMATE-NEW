@@ -1,0 +1,56 @@
+# ModelMate Database Quick Reference
+database:
+  name: sdlc_dashboard
+  type: MongoDB
+  version: "5.0+"
+
+collections:
+  users:
+    primary_key: _id
+    unique_indexes: [email, username]
+    description: "User authentication and profiles"
+    
+  projects:
+    primary_key: _id
+    text_indexes: [title, description]
+    description: "Domain-based project storage with nested projects"
+    
+  chat_responses:
+    primary_key: _id
+    text_indexes: [query, response]
+    description: "RAG system for AI chat responses"
+    
+  chat_history:
+    primary_key: _id
+    foreign_keys: [user_id -> users._id]
+    description: "User conversation tracking"
+    
+  project_embeddings:
+    primary_key: _id
+    indexes: [project_id, domain]
+    description: "Vector embeddings for project search"
+    
+  research_papers:
+    primary_key: _id
+    text_indexes: [title, abstract]
+    description: "Academic research papers"
+    
+  paper_embeddings:
+    primary_key: _id
+    foreign_keys: [paper_id -> research_papers._id]
+    description: "Vector embeddings for papers"
+
+key_features:
+  - Domain-based project organization
+  - AI-powered search with embeddings
+  - RAG system for chat responses
+  - User session tracking
+  - Research paper integration
+  - Vector similarity search
+
+performance_tips:
+  - Use text indexes for search queries
+  - Index frequently queried fields
+  - Consider embedding vector dimensions
+  - Archive old chat history
+  - Use aggregation pipelines for complex queries

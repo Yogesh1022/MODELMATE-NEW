@@ -402,6 +402,9 @@ Please provide a JSON response with the following structure:
     "category": "{category}",
     "description": "Detailed description (100-200 words explaining what the project does, its purpose, and key features)",
     "idea": "Core idea summary (50-100 words explaining the main concept)",
+    "tags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
+    "difficulty": "Beginner|Intermediate|Advanced",
+    "estimated_duration": "2-4 weeks",
     "sdlc": {{
         "requirements": "Requirements analysis phase description (2-3 sentences)",
         "design": "Design phase description (2-3 sentences)",
@@ -420,6 +423,233 @@ Please provide a JSON response with the following structure:
 }}
 
 Make sure the response is valid JSON and relevant to {category} domain."""
+
+    async def generate_project(self, query: str, category: str) -> Dict[str, Any]:
+        """
+        Generate a complete project using AI based on user prompt and category
+        """
+        try:
+            # Create the prompt for project generation
+            prompt = self.generate_project_prompt(query, category)
+            
+            # Send to AI model
+            response = await self.chat([{"role": "user", "content": prompt}])
+            
+            # Try to parse JSON response
+            try:
+                # Clean the response (remove markdown code blocks if present)
+                cleaned_response = response.strip()
+                if cleaned_response.startswith('```json'):
+                    cleaned_response = cleaned_response[7:]
+                if cleaned_response.startswith('```'):
+                    cleaned_response = cleaned_response[3:]
+                if cleaned_response.endswith('```'):
+                    cleaned_response = cleaned_response[:-3]
+                
+                project_data = json.loads(cleaned_response)
+                
+                # Validate required fields
+                required_fields = ['name', 'category', 'description', 'idea']
+                for field in required_fields:
+                    if field not in project_data:
+                        project_data[field] = f"Generated {field} for {query}"
+                
+                # Ensure category matches the requested category
+                project_data['category'] = category
+                
+                # Add metadata
+                project_data.update({
+                    'created_by': 'AI_GENERATOR',
+                    'is_generated': True,
+                    'created_at': datetime.utcnow().isoformat(),
+                    'updated_at': datetime.utcnow().isoformat(),
+                    'source_prompt': query
+                })
+                
+                logger.info(f"Successfully generated project: {project_data.get('name', 'Unknown')}")
+                return project_data
+                
+            except json.JSONDecodeError as e:
+                logger.error(f"Failed to parse AI response as JSON: {e}")
+                logger.error(f"Raw response: {response}")
+                
+                # Fallback: create a basic project structure
+                return self._create_fallback_project(query, category, response)
+                
+        except Exception as e:
+            logger.error(f"Error generating project: {e}")
+            # Return fallback project
+            return self._create_fallback_project(query, category, f"Error: {str(e)}")
+    
+    def _create_fallback_project(self, query: str, category: str, ai_response: str) -> Dict[str, Any]:
+        """Create a comprehensive fallback project when AI generation fails"""
+        
+        # Enhanced project templates based on category
+        project_templates = {
+            "Artificial Intelligence": {
+                "name_templates": [
+                    "AI-Powered {query} System",
+                    "Smart {query} Assistant", 
+                    "Intelligent {query} Platform",
+                    "Machine Learning {query} Tool"
+                ],
+                "description_template": "An advanced artificial intelligence system that leverages machine learning algorithms to {purpose}. This project implements state-of-the-art AI techniques including natural language processing, computer vision, and predictive analytics to deliver intelligent automation and decision-making capabilities.",
+                "technologies": ["Python", "TensorFlow", "PyTorch", "Scikit-learn", "OpenCV", "NLTK", "Pandas", "NumPy"],
+                "tags": ["AI", "Machine Learning", "Deep Learning", "NLP", "Computer Vision"]
+            },
+            "Cyber Security": {
+                "name_templates": [
+                    "Secure {query} Framework",
+                    "{query} Security Monitor",
+                    "Protected {query} System",
+                    "Advanced {query} Guardian"
+                ],
+                "description_template": "A comprehensive cybersecurity solution that implements advanced security protocols to protect against modern threats. Features include encryption, intrusion detection, vulnerability assessment, and real-time monitoring to ensure robust protection of digital assets and data integrity.",
+                "technologies": ["Python", "OpenSSL", "Wireshark", "Nmap", "Metasploit", "Burp Suite", "OWASP ZAP"],
+                "tags": ["Security", "Encryption", "Penetration Testing", "Network Security", "Vulnerability Assessment"]
+            },
+            "Web Development": {
+                "name_templates": [
+                    "Modern {query} Web App",
+                    "{query} Platform",
+                    "Interactive {query} Portal",
+                    "Cloud-Based {query} Service"
+                ],
+                "description_template": "A modern, responsive web application built with cutting-edge technologies. Features a user-friendly interface, real-time updates, secure authentication, and scalable architecture. Optimized for performance and accessibility across all devices and browsers.",
+                "technologies": ["React", "Node.js", "Express", "MongoDB", "HTML5", "CSS3", "JavaScript", "Bootstrap"],
+                "tags": ["Web Development", "Frontend", "Backend", "Full Stack", "Responsive Design"]
+            },
+            "Mobile Development": {
+                "name_templates": [
+                    "{query} Mobile App",
+                    "Smart {query} Companion",
+                    "Mobile {query} Assistant",
+                    "{query} On-the-Go"
+                ],
+                "description_template": "A cross-platform mobile application designed for iOS and Android devices. Features intuitive navigation, offline capabilities, push notifications, and seamless cloud synchronization. Built with performance and user experience as top priorities.",
+                "technologies": ["React Native", "Flutter", "Dart", "Firebase", "SQLite", "REST APIs", "Push Notifications"],
+                "tags": ["Mobile App", "iOS", "Android", "Cross-Platform", "User Experience"]
+            },
+            "Data Science": {
+                "name_templates": [
+                    "{query} Analytics Platform",
+                    "Data-Driven {query} Insights",
+                    "{query} Intelligence Dashboard",
+                    "Advanced {query} Analytics"
+                ],
+                "description_template": "A comprehensive data science platform that transforms raw data into actionable insights. Features advanced analytics, machine learning models, interactive visualizations, and predictive algorithms to support data-driven decision making.",
+                "technologies": ["Python", "R", "Jupyter", "Pandas", "NumPy", "Matplotlib", "Seaborn", "Apache Spark"],
+                "tags": ["Data Science", "Analytics", "Machine Learning", "Visualization", "Big Data"]
+            },
+            "Blockchain": {
+                "name_templates": [
+                    "Decentralized {query} Platform",
+                    "{query} Blockchain Network",
+                    "Smart {query} Contract System",
+                    "Crypto {query} Solution"
+                ],
+                "description_template": "A blockchain-based solution that ensures transparency, security, and decentralization. Features smart contracts, cryptocurrency integration, distributed ledger technology, and consensus mechanisms for trustless transactions and data integrity.",
+                "technologies": ["Solidity", "Web3.js", "Ethereum", "Truffle", "Ganache", "MetaMask", "IPFS"],
+                "tags": ["Blockchain", "Smart Contracts", "Cryptocurrency", "DeFi", "Web3"]
+            },
+            "Internet of Things": {
+                "name_templates": [
+                    "Smart {query} IoT System",
+                    "Connected {query} Network",
+                    "{query} Automation Hub",
+                    "IoT-Enabled {query} Platform"
+                ],
+                "description_template": "An Internet of Things solution that connects physical devices to the digital world. Features sensor integration, real-time monitoring, automated responses, and cloud connectivity for intelligent device management and data collection.",
+                "technologies": ["Arduino", "Raspberry Pi", "MQTT", "Node-RED", "AWS IoT", "Python", "C++"],
+                "tags": ["IoT", "Sensors", "Automation", "Cloud Computing", "Real-time Monitoring"]
+            },
+            "Software Engineering": {
+                "name_templates": [
+                    "Enterprise {query} System",
+                    "Scalable {query} Architecture",
+                    "{query} Management Platform",
+                    "Professional {query} Suite"
+                ],
+                "description_template": "A robust software engineering solution designed for enterprise-level applications. Features modular architecture, comprehensive testing, CI/CD integration, and scalable design patterns for maintainable and efficient software development.",
+                "technologies": ["Java", "Spring Boot", "Docker", "Kubernetes", "Jenkins", "Git", "Maven", "JUnit"],
+                "tags": ["Software Engineering", "Enterprise", "Architecture", "DevOps", "Testing"]
+            }
+        }
+        
+        # Get template for category or use AI as default
+        template = project_templates.get(category, project_templates.get("Artificial Intelligence", {}))
+        
+        # Generate project name
+        name_templates = template.get("name_templates", ["{query} System"])
+        import random
+        project_name = random.choice(name_templates).format(query=query.title())
+        
+        # Generate description with purpose based on query
+        purpose_mapping = {
+            "calculator": "perform complex mathematical calculations with AI-enhanced accuracy",
+            "chatbot": "provide intelligent conversational interfaces for user interaction",
+            "recommendation": "deliver personalized content and product suggestions",
+            "security": "protect systems and data from cybersecurity threats",
+            "analytics": "analyze data patterns and generate actionable insights",
+            "automation": "streamline workflows and reduce manual intervention",
+            "monitoring": "track system performance and detect anomalies",
+            "prediction": "forecast trends and outcomes using historical data"
+        }
+        
+        # Find purpose based on query keywords
+        purpose = "enhance user productivity and automate complex processes"
+        for keyword, desc in purpose_mapping.items():
+            if keyword.lower() in query.lower():
+                purpose = desc
+                break
+        
+        description = template.get("description_template", "A comprehensive system designed to {purpose}.").format(purpose=purpose)
+        
+        # Generate difficulty based on complexity indicators
+        difficulty = "Intermediate"
+        if any(word in query.lower() for word in ["basic", "simple", "easy", "beginner"]):
+            difficulty = "Beginner"
+        elif any(word in query.lower() for word in ["advanced", "complex", "enterprise", "distributed", "scalable"]):
+            difficulty = "Advanced"
+        
+        # Generate estimated duration based on complexity
+        duration_mapping = {
+            "Beginner": "1-2 weeks",
+            "Intermediate": "2-4 weeks", 
+            "Advanced": "4-8 weeks"
+        }
+        
+        return {
+            "name": project_name,
+            "category": category,
+            "description": description,
+            "idea": f"Develop a {category.lower()} solution for {query} that leverages modern technologies and best practices.",
+            "tags": template.get("tags", [category.lower(), "ai-generated", "custom"]),
+            "difficulty": difficulty,
+            "estimated_duration": duration_mapping[difficulty],
+            "technologies": template.get("technologies", ["Python", "JavaScript", "Docker"]),
+            "sdlc": {
+                "requirements": f"Analyze {query} requirements and define functional specifications. Gather stakeholder feedback and create user stories.",
+                "design": f"Design system architecture for {query} with scalable patterns. Create database schema and API specifications.",
+                "implementation": f"Develop {query} core functionality using {category.lower()} best practices. Implement security and performance optimizations.",
+                "testing": f"Perform comprehensive testing including unit tests, integration tests, and user acceptance testing for {query}.",
+                "deployment": f"Deploy {query} system to production environment with monitoring and logging. Configure CI/CD pipelines.",
+                "maintenance": f"Monitor {query} system performance and implement updates. Provide ongoing support and feature enhancements."
+            },
+            "diagrams": {
+                "class": f"Class diagram showing {query} entities, relationships, and inheritance hierarchies",
+                "sequence": f"Sequence diagram illustrating {query} user interactions and system message flows",
+                "flowchart": f"Process flowchart depicting {query} workflows, decision points, and data flow",
+                "use_case": f"Use case diagram showing {query} actors, scenarios, and system boundaries",
+                "erd": f"Entity relationship diagram for {query} data model and database structure"
+            },
+            "created_by": "ENHANCED_FALLBACK_GENERATOR",
+            "is_generated": True,
+            "created_at": datetime.utcnow().isoformat(),
+            "updated_at": datetime.utcnow().isoformat(),
+            "source_prompt": query,
+            "generation_method": "fallback_enhanced"
+        }
     
     def check_health(self) -> bool:
         """Check if Ollama server is running"""

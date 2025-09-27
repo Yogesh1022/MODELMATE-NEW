@@ -324,28 +324,34 @@ const ProjectSelector = ({ selectedCategory, onProjectSelect, onCategoryChange, 
       }
 
       const data = await response.json();
+      console.log('ProjectSelector: AI generation response:', data);
       
-      // Generate a unique ID if one is not provided
-      const uniqueId = data.project.id || `generated_${Date.now()}`;
+      // Handle the new API response format
+      const projectData = data.project || data;
+      const projectId = data.project_id || projectData.id || `generated_${Date.now()}`;
       
       const generatedProject = {
-        id: uniqueId,
-        name: data.project.name,
-        description: data.project.description,
-        idea: data.project.idea,
-        tags: ['AI Generated', categoryName],
-        difficulty: 'Intermediate',
-        estimatedTime: '2-4 weeks',
-        popularity: 4.0,
+        id: projectId,
+        name: projectData.name || `Generated ${categoryName} Project`,
+        description: projectData.description || 'AI generated project description',
+        idea: projectData.idea || customPrompt,
+        tags: projectData.tags || ['AI Generated', categoryName],
+        difficulty: projectData.difficulty || 'Intermediate',
+        estimatedTime: projectData.estimated_duration || '2-4 weeks',
+        popularity: projectData.popularity || 4.0,
         category: categoryId,
         categoryName: categoryName,
-        sdlc: data.project.sdlc || {},
-        diagrams: data.project.diagrams || {},
+        sdlc: projectData.sdlc || {},
+        diagrams: projectData.diagrams || {},
         isGenerated: true,
-        generatedAt: data.project.generated_at || new Date().toISOString(),
+        generatedAt: projectData.created_at || new Date().toISOString(),
+        sourcePrompt: customPrompt,
+        domainId: data.domain_id // Store domain ID for reference
       };
       
-      // Add the generated project to the current projects list with a unique key
+      console.log('ProjectSelector: Generated project object:', generatedProject);
+      
+      // Add the generated project to the current projects list
       const updatedProject = {
         ...generatedProject,
         key: `generated_${Date.now()}`, // Ensure unique key
@@ -357,6 +363,22 @@ const ProjectSelector = ({ selectedCategory, onProjectSelect, onCategoryChange, 
       setFilteredProjects(prevFiltered => [...prevFiltered, updatedProject]);
       onProjectSelect(updatedProject);
       setCustomPrompt(''); // Clear the prompt
+      
+      // Show success message
+      console.log(`ProjectSelector: Successfully generated and stored project in ${categoryName} domain`);
+      
+      // Optionally trigger a refresh of all projects data to show the new project in the database
+      if (typeof window !== 'undefined') {
+        // Emit a custom event to trigger data refresh in parent component
+        window.dispatchEvent(new CustomEvent('projectGenerated', { 
+          detail: { 
+            project: updatedProject, 
+            category: categoryName,
+            domainId: data.domain_id
+          } 
+        }));
+      }
+      
       
     } catch (error) {
       console.error('Error generating project:', error);
