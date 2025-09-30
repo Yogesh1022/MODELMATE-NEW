@@ -31,9 +31,9 @@ import ProjectSelector from './ProjectSelector';
 import SDLCTimeline from './SDLCTimeline';
 import ProjectDetails from './ProjectDetails';
 import DiagramViewer from './DiagramViewer';
-import LoadingSpinner from '../LoadingSpinner';
-import HelpBot from '../HelpBot';
-import { fetchProjectByTitle, fetchAllProjects } from '../../lib/projectApi';
+import LoadingSpinner from '@/components/LoadingSpinner';
+import HelpBot from '@/components/HelpBot';
+import { fetchProjectByTitle, fetchAllProjects } from '@/lib/projectApi';
 
 const Dashboard = () => {
   const [user, setUser] = useState(null);

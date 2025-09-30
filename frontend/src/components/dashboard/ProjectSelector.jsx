@@ -22,7 +22,7 @@ import {
   Blocks,
   Cpu
 } from 'lucide-react';
-import LoadingSpinner from '../LoadingSpinner';
+import LoadingSpinner from '@/components/LoadingSpinner';
 import { 
   fetchProjectsByCategory, 
   fetchProjectsByTitle, 

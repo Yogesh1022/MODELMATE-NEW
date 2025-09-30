@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import { Button } from '../ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { Badge } from '../ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   User, 
   LogOut, 
@@ -25,13 +25,13 @@ import {
   Search,
   Filter
 } from 'lucide-react';
-import LoadingSpinner from '../LoadingSpinner';
-import HelpBot from '../HelpBot';
+import LoadingSpinner from '@/components/LoadingSpinner';
+import HelpBot from '@/components/HelpBot';
 import ProjectSelector from './ProjectSelector';
 import ProjectDetails from './ProjectDetails';
 import SDLCTimeline from './SDLCTimeline';
 import DiagramViewer from './DiagramViewer';
-import { fetchProjectByTitle, fetchAllProjects } from '../../lib/projectApi';
+import { fetchProjectByTitle, fetchAllProjects } from '@/lib/projectApi';
 
 const DebugDashboard = () => {
   const { user: authUser, isAuthenticated, isLoading: authLoading, logout } = useAuth();

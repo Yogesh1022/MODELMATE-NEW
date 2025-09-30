@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { fetchProjectByTitle, fetchAllProjects } from '../lib/projectApi';
+import { fetchProjectByTitle, fetchAllProjects } from '@/lib/projectApi';
 
 const ProjectDataTest = () => {
   const [projects, setProjects] = useState([]);

@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, UserPlus, ArrowLeft, Moon, Sun, CheckCircle } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import LoadingSpinner from '../LoadingSpinner';
+import LoadingSpinner from '@/components/LoadingSpinner';
 import { AuthService } from '@/lib/auth';
 import { useAuth } from '@/contexts/AuthContext';
 
