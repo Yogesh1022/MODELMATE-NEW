@@ -159,12 +159,12 @@ def create_admin_user():
         # Create admin user
         admin_user = User(
             email='admin@sdlc-dashboard.com',
-            password='admin123',  # This will be hashed automatically
+            password='Admin123!@#',  # This will be hashed automatically
             role='admin'
         )
         
         admin_user.save()
-        print("Created admin user: admin@sdlc-dashboard.com (password: admin123)")
+        print("Created admin user: admin@sdlc-dashboard.com (password: Admin123!@#)")
         return admin_user
         
     except Exception as e:

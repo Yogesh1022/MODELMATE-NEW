@@ -114,7 +114,7 @@ export function AuthProvider({ children }) {
         }
 
         // Verify token and get user data
-        const response = await fetch('http://localhost:8000/api/auth/verify', {
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/verify`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -226,11 +226,20 @@ export function AuthProvider({ children }) {
 
   // Auth actions
   const login = async (email, password) => {
+    // Prevent multiple concurrent login attempts
+    if (state.isLoading) {
+      throw new Error('Login already in progress');
+    }
+    
     try {
       console.log('AuthContext: Starting login for', email);
+      console.log('AuthContext: VITE_API_URL =', import.meta.env.VITE_API_URL);
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+      const loginUrl = `${apiUrl}/api/auth/login`;
+      console.log('AuthContext: Full URL =', loginUrl);
       dispatch({ type: AUTH_ACTIONS.LOGIN_START });
       
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/login`, {
+      const response = await fetch(loginUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -241,9 +250,20 @@ export function AuthProvider({ children }) {
         })
       });
       
+      console.log('AuthContext: Response status:', response.status);
+      console.log('AuthContext: Response ok:', response.ok);
+      
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || 'Login failed');
+        let errorMessage = 'Login failed';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.detail || errorData.message || 'Login failed';
+        } catch (parseError) {
+          // If response isn't JSON, use the status text or generic message
+          errorMessage = `Server error: ${response.status} ${response.statusText}`;
+          console.error('Failed to parse error response as JSON:', parseError);
+        }
+        throw new Error(errorMessage);
       }
       
       const data = await response.json();
@@ -257,8 +277,9 @@ export function AuthProvider({ children }) {
         },
       });
       
-      // Store tokens
-      localStorage.setItem('token', data.access_token);
+      // Store tokens consistently
+      localStorage.setItem('auth_token', data.access_token); // Use consistent key
+      localStorage.setItem('token', data.access_token); // Keep for compatibility
       if (data.refresh_token) {
         localStorage.setItem('refresh_token', data.refresh_token);
       }

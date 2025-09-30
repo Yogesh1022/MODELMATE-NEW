@@ -1,5 +1,5 @@
 // Enhanced secure authentication service with JWT token management
-const API_URL = 'http://localhost:8001';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 class TokenManager {
   static TOKEN_KEY = 'auth_token';

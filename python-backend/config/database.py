@@ -1,6 +1,7 @@
 from pymongo import MongoClient
 from pymongo.errors import ConnectionFailure
 import logging
+import os
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -14,26 +15,45 @@ def init_db(mongo_uri: str):
     global client, db
     
     try:
+        logger.info(f"Attempting to connect to MongoDB: {mongo_uri}")
         client = MongoClient(mongo_uri)
+        
         # Test the connection
         client.admin.command('ping')
+        logger.info("MongoDB ping successful")
         
         # Get database name from URI or use default
         db_name = mongo_uri.split('/')[-1] if '/' in mongo_uri else 'sdlc_dashboard'
         db = client[db_name]
+        logger.info(f"Database instance created: {db_name}")
         
         # Create indexes for better performance
         create_indexes()
+        logger.info("Database indexes created")
         
         logger.info(f"Successfully connected to MongoDB: {db_name}")
         
     except ConnectionFailure as e:
         logger.error(f"Failed to connect to MongoDB: {e}")
         raise e
+    except Exception as e:
+        logger.error(f"Unexpected error during database initialization: {e}")
+        raise e
         
 def get_db():
     """Get database instance"""
-    if not db:
+    global client, db
+    
+    # If db is not initialized, try to initialize it
+    if db is None:
+        try:
+            mongo_uri = 'mongodb://localhost:27017/sdlc_dashboard'
+            init_db(mongo_uri)
+        except Exception as e:
+            logger.error(f"Failed to initialize database in get_db(): {e}")
+            raise ConnectionFailure(f"Database not available: {e}")
+    
+    if db is None:
         raise ConnectionFailure("Database not initialized")
     return db
 

@@ -78,6 +78,9 @@ const Login = () => {
     
     if (!validateForm()) return;
     
+    // Prevent double submission
+    if (isLoading) return;
+    
     setIsLoading(true);
     
     try {

@@ -11,7 +11,7 @@ const fetchConfig = {
 
 // Get auth header
 const getAuthHeader = () => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
   return token ? { 'Authorization': `Bearer ${token}` } : {};
 };
 
@@ -159,8 +159,9 @@ export const AuthService = {
       }
 
       const data = await response.json();
-      // Store the token and user data
-      localStorage.setItem('token', data.access_token);
+      // Store the token and user data consistently
+      localStorage.setItem('auth_token', data.access_token);
+      localStorage.setItem('token', data.access_token); // Keep for compatibility
       localStorage.setItem('user', JSON.stringify(data.user));
       return data;
     } catch (error) {
@@ -179,10 +180,10 @@ export const AuthService = {
   },
 
   getToken: () => {
-    return localStorage.getItem('token');
+    return localStorage.getItem('auth_token') || localStorage.getItem('token');
   },
 
   isAuthenticated: () => {
-    return !!localStorage.getItem('token');
+    return !!(localStorage.getItem('auth_token') || localStorage.getItem('token'));
   }
 };
