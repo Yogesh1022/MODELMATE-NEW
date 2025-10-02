@@ -85,77 +85,53 @@ const ProjectSelector = ({ selectedCategory, onProjectSelect, onCategoryChange, 
         if (selectedCategory !== 'all' && selectedCategory !== null) {
           console.log('ProjectSelector: Looking for category match...');
           
-          // Try multiple ways to match the category
+          // Create a mapping of category IDs to domain names for easier matching
+          const categoryToDomainMap = {
+            'ai': 'Artificial Intelligence',
+            'web_development': 'Web Development',
+            'mobile': 'App Development',
+            'security': 'Cyber Security',
+            'data_science': 'Data Science',
+            'blockchain': 'Blockchain',
+            'iot': 'Internet of Things',
+            'software_engineering': 'Software Engineering',
+            'ml': 'Machine Learning',
+            'aws_cloud': 'AWS Cloud',
+            'game_dev': 'Game Development',
+            'networking': 'Networking & Communication',
+            'devops': 'DevOps',
+            'data_analytics': 'Data Analytics',
+            'fintech': 'FinTech (Financial Technology)',
+            'healthtech': 'HealthTech / Healthcare IT'
+          };
+          
+          // Get the expected domain name for this category
+          const categoryId = selectedCategory?.id || selectedCategory;
+          const expectedDomainName = categoryToDomainMap[categoryId];
+          
+          console.log('ProjectSelector: Looking for domain:', expectedDomainName, 'for category:', categoryId);
+          
+          // Find the matching domain document
           const domainDocument = allProjectsData.find((d, index) => {
-            // Check various possible domain property locations and formats
-            const domain1 = d?.metadata?.domain || '';
-            const domain2 = d?.domain || '';
-            const domain3 = d?.category || '';
-            const title = d?.title || '';
+            const domainName = d?.metadata?.domain || '';
             
-            // Handle both string and object selectedCategory
-            const categoryId = selectedCategory?.id || selectedCategory;
-            const categoryName = selectedCategory?.name || selectedCategory;
+            console.log(`ProjectSelector: Checking item ${index}: domain="${domainName}"`);
             
-            console.log(`ProjectSelector: Checking item ${index}:`, {
-              domain1,
-              domain2, 
-              domain3,
-              title,
-              categoryId,
-              categoryName,
-              fullItem: d
-            });
-            
-            // Try matching with different formats and mappings
-            const matches = [
-              // Direct string matches
-              domain1.toLowerCase() === categoryId?.toLowerCase(),
-              domain2.toLowerCase() === categoryId?.toLowerCase(),
-              domain3.toLowerCase() === categoryId?.toLowerCase(),
-              title.toLowerCase() === categoryId?.toLowerCase(),
-              
-              // With underscores
-              domain1.toLowerCase().replace(/\s/g, '_') === categoryId?.toLowerCase(),
-              domain2.toLowerCase().replace(/\s/g, '_') === categoryId?.toLowerCase(),
-              title.toLowerCase().replace(/\s/g, '_') === categoryId?.toLowerCase(),
-              
-              // Category name matches
-              domain1.toLowerCase() === categoryName?.toLowerCase(),
-              domain2.toLowerCase() === categoryName?.toLowerCase(),
-              title.toLowerCase() === categoryName?.toLowerCase(),
-              
-              // Special cases for common categories
-              domain1.toLowerCase().includes('artificial') && categoryId === 'ai',
-              domain2.toLowerCase().includes('artificial') && categoryId === 'ai',
-              title.toLowerCase().includes('artificial') && categoryId === 'ai',
-              domain1.toLowerCase().includes('security') && categoryId === 'security',
-              domain2.toLowerCase().includes('security') && categoryId === 'security',
-              title.toLowerCase().includes('security') && categoryId === 'security',
-              domain1.toLowerCase().includes('cyber') && categoryId === 'security',
-              domain2.toLowerCase().includes('cyber') && categoryId === 'security',
-              title.toLowerCase().includes('cyber') && categoryId === 'security',
-              
-              // Web development
-              domain1.toLowerCase().includes('web') && categoryId === 'web',
-              domain2.toLowerCase().includes('web') && categoryId === 'web',
-              title.toLowerCase().includes('web') && categoryId === 'web',
-              
-              // Mobile
-              domain1.toLowerCase().includes('mobile') && categoryId === 'mobile',
-              domain2.toLowerCase().includes('mobile') && categoryId === 'mobile',
-              title.toLowerCase().includes('mobile') && categoryId === 'mobile',
-              domain1.toLowerCase().includes('app') && categoryId === 'mobile',
-              domain2.toLowerCase().includes('app') && categoryId === 'mobile',
-              title.toLowerCase().includes('app') && categoryId === 'mobile'
-            ];
-            
-            const isMatch = matches.some(match => match);
-            if (isMatch) {
-              console.log(`ProjectSelector: Found match at index ${index}!`, d);
+            // Direct match with expected domain name
+            if (expectedDomainName && domainName === expectedDomainName) {
+              console.log(`ProjectSelector: Found exact match at index ${index}!`, d);
+              return true;
             }
             
-            return isMatch;
+            // Fallback: try partial matches for backward compatibility
+            const isPartialMatch = domainName.toLowerCase().includes(categoryId.toLowerCase()) ||
+                                 categoryId.toLowerCase().includes(domainName.toLowerCase().replace(/\s/g, '_'));
+            
+            if (isPartialMatch) {
+              console.log(`ProjectSelector: Found partial match at index ${index}!`, d);
+            }
+            
+            return isPartialMatch;
           });
           
           console.log('ProjectSelector: Found domain document:', domainDocument);

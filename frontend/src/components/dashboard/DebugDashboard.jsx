@@ -55,7 +55,15 @@ const DebugDashboard = () => {
       'Data Science': { id: 'data_science', icon: BarChart3, color: 'bg-orange-500', desc: 'Data analysis, visualization, and business intelligence' },
       'Blockchain': { id: 'blockchain', icon: Blocks, color: 'bg-yellow-500', desc: 'Cryptocurrency, smart contracts, and DeFi applications' },
       'Internet of Things': { id: 'iot', icon: Cpu, color: 'bg-indigo-500', desc: 'Connected devices, sensors, and IoT ecosystems' },
-      'Software Engineering': { id: 'software_engineering', icon: Code, color: 'bg-teal-500', desc: 'System design, architecture, and enterprise software' }
+      'Software Engineering': { id: 'software_engineering', icon: Code, color: 'bg-teal-500', desc: 'System design, architecture, and enterprise software' },
+      'Machine Learning': { id: 'ml', icon: Sparkles, color: 'bg-purple-600', desc: 'Advanced ML algorithms, deep learning, and AI research' },
+      'AWS Cloud': { id: 'aws_cloud', icon: Database, color: 'bg-orange-600', desc: 'Amazon Web Services cloud computing and infrastructure' },
+      'Game Development': { id: 'game_dev', icon: Zap, color: 'bg-pink-500', desc: 'Video game development, engines, and interactive media' },
+      'Networking & Communication': { id: 'networking', icon: Globe, color: 'bg-cyan-500', desc: 'Network protocols, communication systems, and connectivity' },
+      'DevOps': { id: 'devops', icon: Settings, color: 'bg-slate-500', desc: 'Development operations, CI/CD, and infrastructure automation' },
+      'Data Analytics': { id: 'data_analytics', icon: BarChart3, color: 'bg-amber-500', desc: 'Data analysis, reporting, and business intelligence' },
+      'FinTech (Financial Technology)': { id: 'fintech', icon: Blocks, color: 'bg-emerald-500', desc: 'Financial technology, payments, and banking solutions' },
+      'HealthTech / Healthcare IT': { id: 'healthtech', icon: Shield, color: 'bg-rose-500', desc: 'Healthcare technology, medical software, and health informatics' }
     };
 
     // Return default categories if no data is loaded
@@ -173,7 +181,9 @@ useEffect(() => {
 
   // Handle category selection
   const handleCategorySelect = (categoryId) => {
-    setSelectedCategory(categoryId);
+    // Find the full category object
+    const fullCategory = projectCategories.find(cat => cat.id === categoryId);
+    setSelectedCategory(fullCategory || categoryId);
     setActiveTab('projects');
   };
 
@@ -366,7 +376,7 @@ useEffect(() => {
                       <Button 
                         variant="outline" 
                         className="h-auto py-4"
-                        onClick={() => handleCategorySelect('web')}
+                        onClick={() => handleCategorySelect('web_development')}
                       >
                         <div className="text-center">
                           <Globe className="h-6 w-6 mx-auto mb-2" />
