@@ -36,10 +36,13 @@ except ImportError:
     project_router = None
 
 try:
-    from api.diagrams import router as diagrams_router
+    from api.diagrams_enhanced import diagrams_router
 except ImportError:
-    print("Warning: diagrams router not found, skipping...")
-    diagrams_router = None
+    try:
+        from api.diagrams import router as diagrams_router
+    except ImportError:
+        print("Warning: diagrams router not found, skipping...")
+        diagrams_router = None
 
 try:
     from api.rag import router as rag_router

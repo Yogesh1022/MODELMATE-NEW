@@ -22,10 +22,11 @@ import {
   Calendar,
   Target,
   AlertCircle,
-  TrendingUp
+  TrendingUp,
+  FileImage
 } from 'lucide-react';
 
-const SDLCTimeline = ({ project }) => {
+const SDLCTimeline = ({ project, onViewDiagrams }) => {
   const [activePhase, setActivePhase] = useState(0);
   const [selectedPhase, setSelectedPhase] = useState(null);
   const [isAnimating, setIsAnimating] = useState(false);
@@ -588,14 +589,30 @@ const SDLCTimeline = ({ project }) => {
               ))}
             </div>
             
-            <Button
-              variant="outline"
-              onClick={() => setActivePhase(Math.min(sdlcPhases.length - 1, activePhase + 1))}
-              disabled={activePhase === sdlcPhases.length - 1}
-            >
-              Next Phase
-              <ArrowRight className="h-4 w-4 ml-2" />
-            </Button>
+            {/* Show "Generate Diagrams" button on last phase, otherwise "Next Phase" */}
+            {activePhase === sdlcPhases.length - 1 ? (
+              <Button
+                variant="default"
+                className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
+                onClick={() => {
+                  if (onViewDiagrams) {
+                    onViewDiagrams();
+                  }
+                }}
+              >
+                <FileImage className="h-4 w-4 mr-2" />
+                Generate Diagrams
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                onClick={() => setActivePhase(Math.min(sdlcPhases.length - 1, activePhase + 1))}
+                disabled={activePhase === sdlcPhases.length - 1}
+              >
+                Next Phase
+                <ArrowRight className="h-4 w-4 ml-2" />
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

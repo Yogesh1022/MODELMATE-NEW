@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { 
   Star, 
   Clock, 
@@ -13,6 +14,7 @@ import {
   BookOpen, 
   Lightbulb,
   CheckCircle,
+  CheckCircle2,
   Circle,
   ArrowRight,
   Download,
@@ -24,8 +26,10 @@ import {
   Smartphone,
   Globe,
   Shield,
-  Zap
+  Zap,
+  FileImage
 } from 'lucide-react';
+import DiagramGeneration from './DiagramGeneration';
 
 const ProjectDetails = ({ project, onViewSDLC }) => {
   const [isFavorited, setIsFavorited] = useState(false);
@@ -297,16 +301,60 @@ const ProjectDetails = ({ project, onViewSDLC }) => {
                 </div>
               ))}
             </div>
+
+            {/* Show Create Diagrams button when all phases are complete */}
+            {completedPhases === projectDetails.sdlcPhases.length && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.3 }}
+                className="pt-4"
+              >
+                <Alert className="bg-green-50 border-green-200">
+                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  <AlertDescription className="flex items-center justify-between">
+                    <span className="text-green-800 font-medium">
+                      🎉 All SDLC phases completed! Ready to generate project diagrams.
+                    </span>
+                    <Button
+                      onClick={() => {
+                        // Switch to diagrams tab
+                        const diagramsTab = document.querySelector('[value="diagrams"]');
+                        if (diagramsTab) {
+                          diagramsTab.click();
+                          // Scroll to diagrams section
+                          setTimeout(() => {
+                            const diagramsSection = document.querySelector('[value="diagrams"]').closest('.space-y-4');
+                            if (diagramsSection) {
+                              diagramsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                          }, 100);
+                        }
+                      }}
+                      className="ml-4"
+                      size="sm"
+                    >
+                      <FileImage className="h-4 w-4 mr-2" />
+                      Create Diagrams
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              </motion.div>
+            )}
           </div>
         </CardContent>
       </Card>
 
       {/* Detailed Tabs */}
       <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="concepts">Concepts</TabsTrigger>
           <TabsTrigger value="phases">SDLC Phases</TabsTrigger>
+          <TabsTrigger value="diagrams">
+            <FileImage className="h-4 w-4 mr-2" />
+            Diagrams
+          </TabsTrigger>
           <TabsTrigger value="resources">Resources</TabsTrigger>
         </TabsList>
 
@@ -425,6 +473,18 @@ const ProjectDetails = ({ project, onViewSDLC }) => {
               </Card>
             ))}
           </div>
+        </TabsContent>
+
+        {/* Diagrams Tab */}
+        <TabsContent value="diagrams" className="space-y-4">
+          <DiagramGeneration
+            initialProjectId={project.id}
+            initialProjectName={project.name}
+            useDatabase={true}  // Use MongoDB database for projects
+            onDiagramsGenerated={(results) => {
+              console.log('Diagrams generated:', results);
+            }}
+          />
         </TabsContent>
 
         {/* Resources Tab */}

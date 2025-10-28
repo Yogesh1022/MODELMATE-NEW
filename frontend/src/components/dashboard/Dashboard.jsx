@@ -31,6 +31,7 @@ import ProjectSelector from './ProjectSelector';
 import SDLCTimeline from './SDLCTimeline';
 import ProjectDetails from './ProjectDetails';
 import DiagramViewer from './DiagramViewer';
+import DiagramGeneration from './DiagramGeneration';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import HelpBot from '@/components/HelpBot';
 import { fetchProjectByTitle, fetchAllProjects } from '@/lib/projectApi';
@@ -418,14 +419,21 @@ Companion</p>
           {/* SDLC Timeline Tab */}
           <TabsContent value="timeline">
             {selectedProject && (
-              <SDLCTimeline project={selectedProject} />
+              <SDLCTimeline 
+                project={selectedProject} 
+                onViewDiagrams={() => setActiveTab('diagrams')}
+              />
             )}
           </TabsContent>
 
           {/* Diagrams Tab */}
           <TabsContent value="diagrams">
             {selectedProject && (
-              <DiagramViewer project={selectedProject} />
+              <DiagramGeneration
+                initialProjectId={selectedProject?.id}
+                initialProjectName={selectedProject?.name}
+                useDatabase={true}
+              />
             )}
           </TabsContent>
         </Tabs>

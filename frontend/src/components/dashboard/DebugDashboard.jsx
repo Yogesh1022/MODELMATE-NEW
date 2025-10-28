@@ -31,6 +31,7 @@ import ProjectSelector from './ProjectSelector';
 import ProjectDetails from './ProjectDetails';
 import SDLCTimeline from './SDLCTimeline';
 import DiagramViewer from './DiagramViewer';
+import DiagramGeneration from './DiagramGeneration';
 import { fetchProjectByTitle, fetchAllProjects } from '@/lib/projectApi';
 
 const DebugDashboard = () => {
@@ -422,7 +423,10 @@ useEffect(() => {
             {/* SDLC Timeline Tab */}
             <TabsContent value="sdlc">
               {selectedProject ? (
-                <SDLCTimeline project={selectedProject} />
+                <SDLCTimeline 
+                  project={selectedProject} 
+                  onViewDiagrams={() => setActiveTab('diagrams')}
+                />
               ) : (
                 <Card>
                   <CardContent className="text-center py-8">
@@ -436,7 +440,11 @@ useEffect(() => {
             {/* Diagrams Tab */}
             <TabsContent value="diagrams">
               {selectedProject ? (
-                <DiagramViewer project={selectedProject} />
+                <DiagramGeneration
+                  initialProjectId={selectedProject?.id}
+                  initialProjectName={selectedProject?.name}
+                  useDatabase={true}
+                />
               ) : (
                 <Card>
                   <CardContent className="text-center py-8">

@@ -1,6 +1,6 @@
 # ModelMate - Complete Project Management System
 
-A full-stack application for managing software projects with AI-powered features, visualizations, and comprehensive project tracking. Built with React + Vite frontend and FastAPI backend with PostgreSQL database.
+A full-stack application for managing software projects with AI-powered features, visualizations, and comprehensive project tracking. Built with React + Vite frontend and FastAPI backend with MongoDB database.
 
 ## 🚀 Quick Start
 
@@ -55,46 +55,75 @@ complete_project/
 ### Required Software
 - **Python 3.9+** (tested with 3.11)
 - **Node.js 18+** and npm
-- **PostgreSQL 13+** 
+- **MongoDB 6.0+** (Community or Atlas)
 - **Git**
 
 ### Optional (for AI features)
 - **Ollama** - For local AI model serving
 - **Docker** - For containerized deployment
+- **MongoDB Compass** - GUI for MongoDB management
 
-## 🐘 Database Setup (PostgreSQL)
+## 🍃 Database Setup (MongoDB)
 
-### Option 1: Local PostgreSQL Installation
+### Option 1: Local MongoDB Installation
 
-1. **Install PostgreSQL:**
-   - Windows: Download from [postgresql.org](https://www.postgresql.org/download/windows/)
-   - macOS: `brew install postgresql`
-   - Ubuntu: `sudo apt install postgresql postgresql-contrib`
-
-2. **Create Database:**
+#### Windows:
+1. Download MongoDB Community Server from [mongodb.com](https://www.mongodb.com/try/download/community)
+2. Run the installer and choose "Complete" installation
+3. Install as a Windows Service (recommended)
+4. Start MongoDB:
    ```bash
-   # Start PostgreSQL service
-   # Windows: Start from Services or pgAdmin
-   # macOS: brew services start postgresql
-   # Ubuntu: sudo systemctl start postgresql
-   
-   # Create database and user
-   psql -U postgres
-   CREATE DATABASE modelmate;
-   CREATE USER modelmate_user WITH PASSWORD 'your_password';
-   GRANT ALL PRIVILEGES ON DATABASE modelmate TO modelmate_user;
-   \q
+   net start MongoDB
    ```
 
-### Option 2: Docker PostgreSQL
+#### macOS:
 ```bash
-docker run --name modelmate-postgres \
-  -e POSTGRES_DB=modelmate \
-  -e POSTGRES_USER=modelmate_user \
-  -e POSTGRES_PASSWORD=your_password \
-  -p 5432:5432 \
-  -d postgres:13
+# Install via Homebrew
+brew tap mongodb/brew
+brew install mongodb-community@6.0
+
+# Start MongoDB service
+brew services start mongodb-community@6.0
 ```
+
+#### Linux (Ubuntu/Debian):
+```bash
+# Import MongoDB GPG key and add repository
+curl -fsSL https://pgp.mongodb.com/server-6.0.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/mongodb-6.gpg
+
+# Install MongoDB
+sudo apt update
+sudo apt install -y mongodb-org
+
+# Start MongoDB service
+sudo systemctl start mongod
+sudo systemctl enable mongod
+```
+
+### Option 2: MongoDB Docker
+```bash
+docker run --name modelmate-mongodb \
+  -p 27017:27017 \
+  -e MONGO_INITDB_DATABASE=sdlc_dashboard \
+  -v mongodb_data:/data/db \
+  -d mongo:6.0
+```
+
+### Option 3: MongoDB Atlas (Cloud)
+1. Create free account at [mongodb.com/cloud/atlas](https://www.mongodb.com/cloud/atlas)
+2. Create a free cluster
+3. Get connection string: `mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/sdlc_dashboard`
+
+### Verify Installation
+```bash
+# Connect with MongoDB Shell
+mongosh
+
+# Or test connection
+mongosh mongodb://localhost:27017/sdlc_dashboard
+```
+
+📚 **For detailed MongoDB setup instructions, see:** [DATABASE_SETUP_GUIDE.md](./DATABASE_SETUP_GUIDE.md)
 
 ## 🔧 Backend Setup
 
@@ -129,8 +158,15 @@ docker run --name modelmate-postgres \
 
 5. **Configure environment variables (.env):**
    ```env
-   # Database Configuration
-   DATABASE_URL=postgresql://modelmate_user:your_password@localhost:5432/modelmate
+   # MongoDB Configuration
+   MONGO_URI=mongodb://localhost:27017/sdlc_dashboard
+   
+   # Alternative configurations:
+   # MongoDB with authentication:
+   # MONGO_URI=mongodb://username:password@localhost:27017/sdlc_dashboard
+   
+   # MongoDB Atlas (cloud):
+   # MONGO_URI=mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/sdlc_dashboard?retryWrites=true&w=majority
    
    # JWT Configuration  
    SECRET_KEY=your-super-secret-jwt-key-change-this-in-production
@@ -151,10 +187,10 @@ docker run --name modelmate-postgres \
 
 6. **Initialize database:**
    ```bash
-   # Run database migrations (if alembic is configured)
-   alembic upgrade head
+   # Database will auto-initialize when backend starts
+   # Collections and indexes are created automatically
    
-   # Or start the server to auto-create tables
+   # Start the server
    python -m uvicorn app:app --reload --port 8000
    ```
 
@@ -260,10 +296,8 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 # Run tests
 pytest
 
-# Database operations
-alembic revision --autogenerate -m "description"
-alembic upgrade head
-alembic downgrade -1
+# MongoDB operations (via mongosh)
+mongosh mongodb://localhost:27017/sdlc_dashboard
 ```
 
 ### Frontend Commands
@@ -334,13 +368,26 @@ pip list
 
 ### 2. Database Connection Issues
 ```bash
-# Test PostgreSQL connection
-psql -h localhost -U modelmate_user -d modelmate
+# Test MongoDB connection
+mongosh mongodb://localhost:27017/sdlc_dashboard
 
-# Check if PostgreSQL is running
-# Windows: services.msc -> PostgreSQL
-# Linux: systemctl status postgresql
-# macOS: brew services list | grep postgresql
+# Check if MongoDB is running
+# Windows: 
+sc query MongoDB
+net start MongoDB
+
+# macOS: 
+brew services list | grep mongodb
+brew services start mongodb-community@6.0
+
+# Linux: 
+sudo systemctl status mongod
+sudo systemctl start mongod
+
+# Check MongoDB logs
+# Windows: C:\Program Files\MongoDB\Server\6.0\log\
+# macOS: /usr/local/var/log/mongodb/
+# Linux: /var/log/mongodb/mongod.log
 ```
 
 ### 3. Frontend Build Issues
@@ -402,9 +449,9 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql://modelmate_user:password@db:5432/modelmate
+      - MONGO_URI=mongodb://mongodb:27017/sdlc_dashboard
     depends_on:
-      - db
+      - mongodb
   
   frontend:
     build: ./frontend
@@ -413,17 +460,17 @@ services:
     depends_on:
       - backend
   
-  db:
-    image: postgres:13
+  mongodb:
+    image: mongo:6.0
+    ports:
+      - "27017:27017"
     environment:
-      POSTGRES_DB: modelmate
-      POSTGRES_USER: modelmate_user
-      POSTGRES_PASSWORD: password
+      MONGO_INITDB_DATABASE: sdlc_dashboard
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mongodb_data:/data/db
 
 volumes:
-  postgres_data:
+  mongodb_data:
 ```
 
 ## 📚 Additional Resources
@@ -431,7 +478,10 @@ volumes:
 - **FastAPI Documentation:** https://fastapi.tiangolo.com/
 - **React Documentation:** https://react.dev/
 - **Vite Documentation:** https://vitejs.dev/
-- **PostgreSQL Documentation:** https://www.postgresql.org/docs/
+- **MongoDB Documentation:** https://docs.mongodb.com/
+- **PyMongo Documentation:** https://pymongo.readthedocs.io/
+
+📘 **For comprehensive database setup, see:** [DATABASE_SETUP_GUIDE.md](./DATABASE_SETUP_GUIDE.md)
 
 ## 🤝 Contributing
 
