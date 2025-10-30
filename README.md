@@ -2,7 +2,7 @@
 
 A full-stack application for managing software projects with AI-powered features, visualizations, and comprehensive project tracking. Built with React + Vite frontend and FastAPI backend with PostgreSQL database.
 
-## 🚀 Quick Start
+ 🚀 Quick Start
 
 ```bash
 git clone <your-repository-url>
