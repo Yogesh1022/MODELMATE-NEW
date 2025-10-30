@@ -1,4 +1,4 @@
-# ModelMate - Complete Project Management System
+# ModelMate -   Complete Project Management System
 
 A full-stack application for managing software projects with AI-powered features, visualizations, and comprehensive project tracking. Built with React + Vite frontend and FastAPI backend with PostgreSQL database.
 
