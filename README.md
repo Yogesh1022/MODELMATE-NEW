@@ -229,6 +229,18 @@ This will test:
 - 🔍 **Project Search** - Advanced filtering and search
 - 💬 **Help Bot** - AI-powered assistance
 
+### 🧠 Paperly - Research Paper Analyzer (NEW!)
+- 🔍 **ArXiv Search** - Search and download research papers
+- 📤 **PDF Upload** - Analyze your own research papers
+- 🧠 **NLP Analysis** - AI-powered paper analysis without API keys
+- 📚 **Library Management** - Organize and manage analyzed papers
+- 🔄 **Paper Comparison** - Compare multiple papers side-by-side
+- 💡 **Smart Recommendations** - Get AI-powered implementation suggestions
+
+> **Quick Start:** See [`PAPERLY_QUICKSTART.md`](PAPERLY_QUICKSTART.md) for setup instructions
+> 
+> **Documentation:** See [`PAPERLY_DOCUMENTATION_INDEX.md`](PAPERLY_DOCUMENTATION_INDEX.md) for complete docs
+
 ## 📡 API Endpoints
 
 ### Authentication

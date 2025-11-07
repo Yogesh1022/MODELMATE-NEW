@@ -10,6 +10,7 @@ const Login = lazy(() => import('./components/auth/Login'));
 const Signup = lazy(() => import('./components/auth/Signup'));
 const Dashboard = lazy(() => import('./components/dashboard/Dashboard')); // ✅ Main Dashboard
 const DebugDashboard = lazy(() => import('./components/dashboard/DebugDashboard')); // ✅ Debug Dashboard
+const PaperlyDashboard = lazy(() => import('./components/dashboard/PaperlyDashboard')); // ✅ Paperly Dashboard
 const ProjectDataTest = lazy(() => import('./components/ProjectDataTest')); // ✅ Test component
 const Landing = lazy(() => import('./components/Landing')); // ✅ Added Landing page
 
@@ -79,6 +80,16 @@ const AppRoutes = () => {
               element={
                 <ProtectedRoute>
                   <Dashboard />
+                </ProtectedRoute>
+              } 
+            />
+            
+            {/* Paperly Dashboard Route */}
+            <Route 
+              path="/paperly" 
+              element={
+                <ProtectedRoute>
+                  <PaperlyDashboard />
                 </ProtectedRoute>
               } 
             />

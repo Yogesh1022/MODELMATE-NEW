@@ -1,0 +1,269 @@
+╔══════════════════════════════════════════════════════════════════════╗
+║                   RESEARCH PAPER ANALYZER - VISUAL GUIDE             ║
+╚══════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ STEP 1: FIRST TIME SETUP                                             │
+└──────────────────────────────────────────────────────────────────────┘
+
+    python main.py
+         │
+         ▼
+    ┌─────────────────────────────────────────────────────┐
+    │  📁 DOWNLOAD DIRECTORY SETUP                        │
+    │                                                      │
+    │  Press ENTER for default:                           │
+    │  → C:\Users\YourName\Downloads\ResearchPapers       │
+    │                                                      │
+    │  OR type custom path:                               │
+    │  → C:\Users\YourName\Documents\MyPapers             │
+    └─────────────────────────────────────────────────────┘
+         │
+         ▼
+    Directory Created & Saved for Session
+
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ MAIN MENU STRUCTURE                                                  │
+└──────────────────────────────────────────────────────────────────────┘
+
+    ╔════════════════════════════════════════════════════════╗
+    ║              📄 PAPER OPTIONS                          ║
+    ╠════════════════════════════════════════════════════════╣
+    ║                                                        ║
+    ║  1. Download paper using R-Agent                       ║
+    ║     └─> Saves to: YOUR PC DIRECTORY                   ║
+    ║                                                        ║
+    ║  2. Enter PDF file path manually                       ║
+    ║     └─> Any PDF file on your computer                 ║
+    ║                                                        ║
+    ║  3. Choose from your PC download folder                ║
+    ║     └─> Shows: YOUR PC DIRECTORY                      ║
+    ║                                                        ║
+    ║  4. View past analysis history                         ║
+    ║     └─> Shows: uploads/ folder (old papers)           ║
+    ║                                                        ║
+    ║  5. Compare analyzed papers                            ║
+    ║     └─> Opens comparison menu                         ║
+    ║                                                        ║
+    ║  6. Exit                                               ║
+    ║     └─> Close program                                 ║
+    ║                                                        ║
+    ╚════════════════════════════════════════════════════════╝
+
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ DIRECTORY STRUCTURE                                                  │
+└──────────────────────────────────────────────────────────────────────┘
+
+    YOUR PC DIRECTORY (e.g., C:\Users\YourName\Downloads\ResearchPapers\)
+    ┌────────────────────────────────────────────┐
+    │  📄 Deep_Learning_Transformers_2024.pdf    │  ← Downloaded papers
+    │  📄 NLP_Applications_2025.pdf              │     (NEW downloads)
+    │  📄 Computer_Vision_Study_2024.pdf         │
+    └────────────────────────────────────────────┘
+              ▲
+              │
+         R-Agent downloads here
+         Option 1: Download paper
+         Option 3: Choose from here
+
+
+    PROJECT FOLDER (uploads/)
+    ┌────────────────────────────────────────────┐
+    │  📄 old_paper_1.pdf                        │  ← History only
+    │  📄 old_paper_2.pdf                        │     (PAST papers)
+    │  📄 previous_analysis.pdf                  │
+    └────────────────────────────────────────────┘
+              ▲
+              │
+         Option 4: View history
+
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ WORKFLOW 1: DOWNLOAD & ANALYZE                                       │
+└──────────────────────────────────────────────────────────────────────┘
+
+    Select Option 1: Download using R-Agent
+              │
+              ▼
+    ┌──────────────────────────────┐
+    │ Enter search query:          │
+    │ → "deep learning NLP"        │
+    └──────────────────────────────┘
+              │
+              ▼
+    ┌──────────────────────────────────────────┐
+    │ Search Results (arXiv):                  │
+    │ 1. Paper Title 1...                      │
+    │ 2. Paper Title 2...                      │
+    │ 3. Paper Title 3...                      │
+    └──────────────────────────────────────────┘
+              │
+              ▼
+    Select paper (e.g., 2)
+              │
+              ▼
+    ┌──────────────────────────────────────────┐
+    │ ⏳ Downloading...                        │
+    │ ✓ Saved to: C:\...\ResearchPapers\...   │
+    └──────────────────────────────────────────┘
+              │
+              ▼
+    Automatic Analysis
+              │
+              ▼
+    ┌──────────────────────────────────────────┐
+    │ 📊 ANALYSIS RESULTS                      │
+    │ - Paper Overview                         │
+    │ - Key Concepts                           │
+    │ - Technologies                           │
+    │ - Project Plan                           │
+    └──────────────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ WORKFLOW 2: COMPARE PAPERS                                           │
+└──────────────────────────────────────────────────────────────────────┘
+
+    Select Option 5: Compare analyzed papers
+              │
+              ▼
+    ┌─────────────────────────────────────────────────┐
+    │ 🔍 Comparison Source:                           │
+    │                                                 │
+    │ 1. Compare already analyzed papers              │
+    │    └─> Papers from CURRENT SESSION             │
+    │                                                 │
+    │ 2. Analyze new papers from PC folder            │
+    │    └─> Papers from YOUR PC DIRECTORY           │
+    │                                                 │
+    │ 3. Analyze papers from history                  │
+    │    └─> Papers from uploads/ folder             │
+    │                                                 │
+    │ 4. Cancel                                       │
+    └─────────────────────────────────────────────────┘
+              │
+              ▼
+    ┌─────────────────────────────────────────────────┐
+    │ Select papers: 1,2,3                            │
+    └─────────────────────────────────────────────────┘
+              │
+              ▼
+    ┌─────────────────────────────────────────────────┐
+    │ 📊 COMPARISON RESULTS                           │
+    │ - Complexity scores                             │
+    │ - Technology overlap                            │
+    │ - Concept overlap                               │
+    │ - RECOMMENDATION: Best paper for implementation │
+    └─────────────────────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ FILE FLOW DIAGRAM                                                    │
+└──────────────────────────────────────────────────────────────────────┘
+
+    arXiv.org
+       │
+       │ [Option 1: R-Agent Download]
+       ▼
+    YOUR PC DIRECTORY
+    C:\Users\...\ResearchPapers\
+       │
+       ├──> [Option 3: Choose from folder]
+       │           │
+       │           ▼
+       │        Analyze
+       │           │
+       │           ▼
+       └────> [Option 5: Compare]
+                   │
+                   ▼
+              Comparison Report
+                   │
+                   ▼
+              reports/comparison_report_*.txt
+
+
+    uploads/ folder (History)
+       │
+       │ [Option 4: View history]
+       ▼
+    Choose old paper
+       │
+       ▼
+    Analyze
+       │
+       ▼
+    [Option 5: Compare]
+
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ KEY DIFFERENCES: OLD vs NEW SYSTEM                                   │
+└──────────────────────────────────────────────────────────────────────┘
+
+    OLD SYSTEM                          NEW SYSTEM
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    
+    ❌ Downloads to project folder     ✓ Downloads to YOUR PC directory
+    
+    ❌ Mixed with project files        ✓ Organized in custom location
+    
+    ❌ No choice of location           ✓ You choose where to save
+    
+    ❌ uploads/ for new downloads      ✓ uploads/ only for history
+    
+    ❌ Comparison from uploads         ✓ Comparison from PC directory
+
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ QUICK REFERENCE                                                      │
+└──────────────────────────────────────────────────────────────────────┘
+
+    WANT TO...                          SELECT OPTION
+    ════════════════════════════════════════════════════════════════
+    
+    Download new paper                  → 1 (R-Agent)
+    
+    Analyze paper you already have      → 2 (Enter path)
+    
+    Pick from downloaded papers         → 3 (PC folder)
+    
+    Re-analyze old paper                → 4 (History)
+    
+    Compare papers from this session    → 5 → 1
+    
+    Compare downloaded papers           → 5 → 2
+    
+    Compare old papers                  → 5 → 3
+
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ EXAMPLE SESSION                                                      │
+└──────────────────────────────────────────────────────────────────────┘
+
+    1. Run: python main.py
+       Setup: C:\Users\John\Documents\Papers
+    
+    2. Option 1 → Download "deep learning"
+       Saved: C:\Users\John\Documents\Papers\Deep_Learning_2024.pdf
+       Analyzed ✓
+    
+    3. Option 1 → Download "NLP transformers"
+       Saved: C:\Users\John\Documents\Papers\NLP_Transformers_2024.pdf
+       Analyzed ✓
+    
+    4. Option 1 → Download "computer vision"
+       Saved: C:\Users\John\Documents\Papers\Computer_Vision_2024.pdf
+       Analyzed ✓
+    
+    5. Option 5 → Compare
+       Select: Option 1 (current session)
+       Choose: All papers
+       Result: Best paper recommendation ✓
+
+
+╔══════════════════════════════════════════════════════════════════════╗
+║  💡 TIP: Papers stay in your PC directory forever!                   ║
+║      Re-analyze or compare anytime without re-downloading            ║
+╚══════════════════════════════════════════════════════════════════════╝

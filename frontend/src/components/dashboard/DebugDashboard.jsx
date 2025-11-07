@@ -233,10 +233,15 @@ useEffect(() => {
                   <FolderOpen className="h-4 w-4" />
                   <span>{allProjectsData.length} Projects</span>
                 </div>
-                <div className="flex items-center space-x-1">
-                  <Users className="h-4 w-4" />
-                  <span>Team Member</span>
-                </div>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => navigate('/paperly')}
+                  className="flex items-center space-x-1"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span>Paperly</span>
+                </Button>
               </div>
               
               {/* User Info */}
@@ -350,7 +355,7 @@ useEffect(() => {
                     <CardDescription>Get started with common tasks</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                       <Button 
                         variant="outline" 
                         className="h-auto py-4"
@@ -382,6 +387,17 @@ useEffect(() => {
                           <Globe className="h-6 w-6 mx-auto mb-2" />
                           <div className="text-sm font-medium">Web Development</div>
                           <div className="text-xs text-muted-foreground">Full-stack applications</div>
+                        </div>
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        className="h-auto py-4 bg-gradient-to-br from-purple-500/10 to-blue-500/10 border-purple-300"
+                        onClick={() => navigate('/paperly')}
+                      >
+                        <div className="text-center">
+                          <Sparkles className="h-6 w-6 mx-auto mb-2 text-purple-500" />
+                          <div className="text-sm font-medium">Paperly</div>
+                          <div className="text-xs text-muted-foreground">Research paper analyzer</div>
                         </div>
                       </Button>
                     </div>

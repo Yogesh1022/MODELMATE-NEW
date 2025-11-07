@@ -62,3 +62,18 @@ pydantic[email]==2.5.0
 requests==2.31.0
 bcrypt==4.1.2
 email-validator==2.1.0
+# Core PDF Processing (lightweight)
+PyPDF2>=3.0.0
+pdfplumber>=0.9.0
+
+# Free NLP Libraries (no API keys needed)
+nltk>=3.8.0
+
+# Paper Download (R-Agent integration)
+feedparser>=6.0.10
+requests>=2.31.0
+
+# Optional: for advanced analysis (can be skipped for ultra-lightweight)
+# spacy>=3.7.0  # Uncomment if you want better NLP
+# transformers>=4.30.0  # Uncomment for advanced text analysis
+# sentence-transformers>=2.2.0  # Uncomment for embeddings

@@ -53,6 +53,12 @@ except ImportError:
     print("Warning: Help router not found, skipping...")
     help_router = None
 
+try:
+    from api.paperly_api import router as paperly_router
+except ImportError:
+    print("Warning: Paperly router not found, skipping...")
+    paperly_router = None
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -108,6 +114,9 @@ if rag_router:
 
 if help_router:
     app.include_router(help_router, prefix="/api/help", tags=["Help"])
+
+if paperly_router:
+    app.include_router(paperly_router, tags=["Paperly"])
 
 # Add CORS middleware
 # app.add_middleware(

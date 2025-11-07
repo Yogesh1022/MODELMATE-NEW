@@ -1,6 +1,6 @@
 # Package initialization
 # Import and expose routers
-from .auth import auth_router
+from .auth_secure import router as auth_router
 from .project import router as projects_router
 from .diagrams import router as diagrams_router
 from .rag import router as rag_router
