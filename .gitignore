@@ -134,4 +134,9 @@ dist-ssr/
 
 # System Files
 .DS_Store
-Thumbs.db
+Thumbs.db*.zip
+*.rar
+*.7z
+python-backend/paperly/uploads/*.pdf
+python-backend/paperly/reports/
+python-backend/diagrams/*.png
